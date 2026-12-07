@@ -1,0 +1,99 @@
+
+=================== 1) TRES RÉPLICAS EN RUNNING A LA VEZ ===================
+$ kubectl -n credito-mlops get deploy credito-api
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+credito-api   3/3     3            3           39s
+
+$ kubectl -n credito-mlops get pods -l app=credito-api -o wide
+NAME                           READY   STATUS    RESTARTS   AGE   IP             NODE                    NOMINATED NODE   READINESS GATES
+credito-api-64c585c5bb-g69cd   1/1     Running   0          39s   10.244.0.253   desktop-control-plane   <none>           <none>
+credito-api-64c585c5bb-x7kdt   1/1     Running   0          39s   10.244.0.251   desktop-control-plane   <none>           <none>
+credito-api-64c585c5bb-z2p4s   1/1     Running   0          39s   10.244.0.250   desktop-control-plane   <none>           <none>
+
+# pods Running: 3
+
+=================== 2) BALANCEO: PETICIONES SUCESIVAS AL SERVICE ===================
+# a) desde dentro del clúster: 30 peticiones al Service credito-api (DNS del clúster)
+$ kubectl -n credito-mlops run cliente --image=curlimages/curl:8.11.1 --restart=Never --command -- sh -c 'for i in $(seq 1 30); do curl -s http://credito-api:8095/info; echo; done'
+pod/cliente created
+
+$ kubectl -n credito-mlops logs cliente | grep -o '"pod":"[^"]*"' | sort | uniq -c
+     10 "pod":"credito-api-64c585c5bb-g69cd"
+     10 "pod":"credito-api-64c585c5bb-x7kdt"
+     10 "pod":"credito-api-64c585c5bb-z2p4s"
+
+# b) desde el anfitrión por el LoadBalancer (http://localhost:8095), una conexión nueva por petición
+$ for i in $(seq 1 15); do curl -s http://localhost:8095/predict -H 'Content-Type: application/json' -d '{"ingreso_mensual":1800,"deuda_actual":1500,"antiguedad_laboral":4,"monto_solicitado":6000,"plazo_meses":24,"tipo_empleo":"asalariado","proposito":"consumo"}' | grep -o '"pod":"[^"]*"'; done | sort | uniq -c
+      2 "pod":"credito-api-64c585c5bb-g69cd"
+      6 "pod":"credito-api-64c585c5bb-x7kdt"
+      7 "pod":"credito-api-64c585c5bb-z2p4s"
+
+
+=================== 3) AUTORREPARACIÓN: SE BORRA UN POD Y EL SERVICIO SIGUE RESPONDIENDO ===================
+$ kubectl -n credito-mlops get pods -l app=credito-api
+NAME                           READY   STATUS    RESTARTS   AGE
+credito-api-64c585c5bb-g69cd   1/1     Running   0          52s
+credito-api-64c585c5bb-x7kdt   1/1     Running   0          52s
+credito-api-64c585c5bb-z2p4s   1/1     Running   0          52s
+
+$ kubectl -n credito-mlops delete pod credito-api-64c585c5bb-g69cd --wait=false
+pod "credito-api-64c585c5bb-g69cd" deleted from credito-mlops namespace
+
+$ kubectl -n credito-mlops get pods -l app=credito-api
+NAME                           READY   STATUS      RESTARTS   AGE
+credito-api-64c585c5bb-g69cd   0/1     Completed   0          55s
+credito-api-64c585c5bb-kgz2j   0/1     Running     0          2s
+credito-api-64c585c5bb-x7kdt   1/1     Running     0          55s
+credito-api-64c585c5bb-z2p4s   1/1     Running     0          55s
+
+Waiting for deployment "credito-api" rollout to finish: 2 of 3 updated replicas are available...
+deployment "credito-api" successfully rolled out
+$ kubectl -n credito-mlops get pods -l app=credito-api
+NAME                           READY   STATUS    RESTARTS   AGE
+credito-api-64c585c5bb-kgz2j   1/1     Running   0          41s
+credito-api-64c585c5bb-x7kdt   1/1     Running   0          94s
+credito-api-64c585c5bb-z2p4s   1/1     Running   0          94s
+
+# peticiones a /health durante la prueba (código HTTP: cantidad):
+    123 200
+# respuestas distintas de 200: 0
+
+=================== 4) ESCALADO: DE 3 A 5 RÉPLICAS Y DE VUELTA A 3 ===================
+$ kubectl -n credito-mlops scale deploy/credito-api --replicas=5
+deployment.apps/credito-api scaled
+
+Waiting for deployment "credito-api" rollout to finish: 3 of 5 updated replicas are available...
+Waiting for deployment "credito-api" rollout to finish: 4 of 5 updated replicas are available...
+deployment "credito-api" successfully rolled out
+$ kubectl -n credito-mlops get deploy credito-api
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+credito-api   5/5     5            5           114s
+
+$ kubectl -n credito-mlops get pods -l app=credito-api
+NAME                           READY   STATUS    RESTARTS   AGE
+credito-api-64c585c5bb-cz79p   1/1     Running   0          20s
+credito-api-64c585c5bb-dbgc2   1/1     Running   0          20s
+credito-api-64c585c5bb-kgz2j   1/1     Running   0          61s
+credito-api-64c585c5bb-x7kdt   1/1     Running   0          114s
+credito-api-64c585c5bb-z2p4s   1/1     Running   0          114s
+
+$ for i in $(seq 1 25); do curl -s http://localhost:8095/info | grep -o '"pod":"[^"]*"'; done | sort | uniq -c
+      4 "pod":"credito-api-64c585c5bb-cz79p"
+      5 "pod":"credito-api-64c585c5bb-dbgc2"
+      3 "pod":"credito-api-64c585c5bb-kgz2j"
+      7 "pod":"credito-api-64c585c5bb-x7kdt"
+      6 "pod":"credito-api-64c585c5bb-z2p4s"
+
+$ kubectl -n credito-mlops scale deploy/credito-api --replicas=3
+deployment.apps/credito-api scaled
+
+$ kubectl -n credito-mlops get deploy credito-api
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+credito-api   3/3     3            3           2m13s
+
+$ kubectl -n credito-mlops get pods -l app=credito-api
+NAME                           READY   STATUS    RESTARTS   AGE
+credito-api-64c585c5bb-kgz2j   1/1     Running   0          80s
+credito-api-64c585c5bb-x7kdt   1/1     Running   0          2m13s
+credito-api-64c585c5bb-z2p4s   1/1     Running   0          2m13s
+

@@ -1,0 +1,26 @@
+Cargando credito-mlflow:1.0.0 en el nodo desktop-control-plane
+Cargando credito-api:1.0.0 en el nodo desktop-control-plane
+namespace/credito-mlops created
+deployment.apps/mlflow created
+service/mlflow created
+deployment.apps/credito-api created
+service/credito-api created
+Waiting for deployment "mlflow" rollout to finish: 0 of 1 updated replicas are available...
+deployment "mlflow" successfully rolled out
+Waiting for deployment "credito-api" rollout to finish: 0 of 3 updated replicas are available...
+Waiting for deployment "credito-api" rollout to finish: 1 of 3 updated replicas are available...
+Waiting for deployment "credito-api" rollout to finish: 2 of 3 updated replicas are available...
+deployment "credito-api" successfully rolled out
+NAME                          READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                 SELECTOR
+deployment.apps/credito-api   3/3     3            3           23s   api          credito-api:1.0.0      app=credito-api
+deployment.apps/mlflow        1/1     1            1           23s   mlflow       credito-mlflow:1.0.0   app=mlflow
+
+NAME                  TYPE           CLUSTER-IP      EXTERNAL-IP   PORT(S)          AGE   SELECTOR
+service/credito-api   LoadBalancer   10.96.243.212   172.18.0.5    8095:32365/TCP   23s   app=credito-api
+service/mlflow        ClusterIP      10.96.31.189    <none>        5000/TCP         23s   app=mlflow
+
+NAME                               READY   STATUS    RESTARTS   AGE   IP             NODE                    NOMINATED NODE   READINESS GATES
+pod/credito-api-64c585c5bb-g69cd   1/1     Running   0          23s   10.244.0.253   desktop-control-plane   <none>           <none>
+pod/credito-api-64c585c5bb-x7kdt   1/1     Running   0          23s   10.244.0.251   desktop-control-plane   <none>           <none>
+pod/credito-api-64c585c5bb-z2p4s   1/1     Running   0          23s   10.244.0.250   desktop-control-plane   <none>           <none>
+pod/mlflow-6cc6b9c9cc-pvwhm        1/1     Running   0          23s   10.244.0.252   desktop-control-plane   <none>           <none>
