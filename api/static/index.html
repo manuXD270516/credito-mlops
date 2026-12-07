@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riesgo crediticio · credito-mlops</title>
+<style>
+  body { font: 15px/1.45 "Segoe UI", Arial, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; color: #1b1b1b; }
+  h1 { font-size: 22px; margin-bottom: 4px; } .sub { color: #555; margin-top: 0; }
+  form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; margin: 16px 0; }
+  label { display: flex; flex-direction: column; font-size: 13px; color: #333; }
+  input, select { font: inherit; padding: 6px 8px; border: 1px solid #bbb; border-radius: 4px; margin-top: 3px; }
+  button { grid-column: span 2; padding: 9px; font: inherit; background: #1d3d6b; color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
+  .res { padding: 12px 14px; border-radius: 6px; border: 1px solid #ccd; background: #f4f6f9; }
+  .aprobar { border-color: #2e7d32; } .rechazar { border-color: #c62828; }
+  code { background: #eef; padding: 0 3px; } table { border-collapse: collapse; } td { padding: 2px 10px 2px 0; }
+</style>
+</head>
+<body>
+<h1>Evaluación de riesgo crediticio</h1>
+<p class="sub">Interfaz que consume la API desplegada en Kubernetes (<code>POST /predict</code> a través del Service).</p>
+<p id="modelo" class="sub">Consultando el modelo en producción…</p>
+
+<form id="f">
+  <label>Ingreso mensual (USD)<input name="ingreso_mensual" type="number" step="0.01" value="1800" required></label>
+  <label>Deuda actual (USD)<input name="deuda_actual" type="number" step="0.01" value="1500" required></label>
+  <label>Antigüedad laboral (años)<input name="antiguedad_laboral" type="number" step="0.1" value="4" required></label>
+  <label>Monto solicitado (USD)<input name="monto_solicitado" type="number" step="0.01" value="6000" required></label>
+  <label>Plazo (meses)<select name="plazo_meses"><option>6</option><option>12</option><option>18</option><option selected>24</option><option>36</option><option>48</option><option>60</option></select></label>
+  <label>Tipo de empleo<select name="tipo_empleo"><option>asalariado</option><option>independiente</option><option>informal</option></select></label>
+  <label>Propósito<select name="proposito"><option>consumo</option><option>vehiculo</option><option>vivienda</option><option>educacion</option></select></label>
+  <span></span>
+  <button type="submit">Evaluar solicitud</button>
+</form>
+<div id="r"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+fetch("info").then(r => r.json()).then(i => {
+  $("modelo").textContent = `Modelo ${i.modelo}@${i.alias} · versión ${i.version} · run ${i.run_id}`;
+});
+async function evaluar(ev) {
+  if (ev) ev.preventDefault();
+  const datos = Object.fromEntries(new FormData($("f")));
+  for (const k of ["ingreso_mensual", "deuda_actual", "antiguedad_laboral", "monto_solicitado"]) datos[k] = parseFloat(datos[k]);
+  datos.plazo_meses = parseInt(datos.plazo_meses, 10);
+  const r = await fetch("predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) });
+  const j = await r.json();
+  if (!r.ok) { $("r").innerHTML = `<div class="res rechazar">Error ${r.status}: ${JSON.stringify(j.detail)}</div>`; return; }
+  $("r").innerHTML = `<div class="res ${j.decision}"><table>
+    <tr><td>Probabilidad de mora</td><td><b>${(j.probabilidad_mora * 100).toFixed(1)} %</b></td></tr>
+    <tr><td>Decisión sugerida</td><td><b>${j.decision}</b></td></tr>
+    <tr><td>Versión del modelo</td><td>${j.modelo_version} (run ${j.run_id})</td></tr>
+    <tr><td>Pod que respondió</td><td><code>${j.pod}</code></td></tr></table></div>`;
+}
+$("f").addEventListener("submit", evaluar);
+if (new URLSearchParams(location.search).has("demo")) evaluar();
+</script>
+</body>
+</html>

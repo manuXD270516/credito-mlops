@@ -1,0 +1,42 @@
+
+=================== IMÁGENES ===================
+$ docker images --format '{{.Repository}}:{{.Tag}}  {{.Size}}' | grep -E '^credito-(api|mlflow):1.0.0 '
+credito-mlflow:1.0.0  1.43GB
+credito-api:1.0.0  1.3GB
+
+$ docker run --rm credito-api:1.0.0 pip show mlflow scikit-learn fastapi | grep -E '^(Name|Version)'
+Name: mlflow
+Version: 3.18.0
+Name: scikit-learn
+Version: 1.9.1
+Name: fastapi
+Version: 0.165.2
+
+
+=================== LEVANTAR MLFLOW Y LA API EN UNA RED DE DOCKER ===================
+$ docker network create credito-net
+029e348efd7e3ed70ac44e183cb1779d80bb3b360a1f3a566cbef0580249e43d
+
+$ docker run -d --name mlflow --network credito-net credito-mlflow:1.0.0
+71e3fe21765495354048b5a854b11abccd375074a050e33e1aed9a30a1c46d33
+
+$ docker run -d --name credito-api-prueba --network credito-net -p 8001:8000 -e MLFLOW_TRACKING_URI=http://mlflow:5000 credito-api:1.0.0
+4ac3568995ad402d7459f9e965ce02792ee91d6112db33c462ef93870a743392
+
+$ curl -s http://127.0.0.1:8001/health
+{"status":"ok","pod":"4ac3568995ad"}
+$ curl -s http://127.0.0.1:8001/info
+{"modelo":"credito-riesgo","alias":"produccion","uri":"models:/credito-riesgo@produccion","version":2,"run_id":"784a681b3e4947049aa038fae7a8f86a","tracking_uri":"http://mlflow:5000","pod":"4ac3568995ad"}
+$ curl -s -X POST http://127.0.0.1:8001/predict -H 'Content-Type: application/json' -d '{"ingreso_mensual":1800,"deuda_actual":1500,"antiguedad_laboral":4,"monto_solicitado":6000,"plazo_meses":24,"tipo_empleo":"asalariado","proposito":"consumo"}'
+{"probabilidad_mora":0.122,"prediccion":0,"decision":"aprobar","modelo_version":2,"run_id":"784a681b3e4947049aa038fae7a8f86a","pod":"4ac3568995ad"}
+$ curl -s -X POST http://127.0.0.1:8001/predict -H 'Content-Type: application/json' -d '{"ingreso_mensual":700,"deuda_actual":6000,"antiguedad_laboral":0.5,"monto_solicitado":15000,"plazo_meses":12,"tipo_empleo":"informal","proposito":"consumo"}'
+{"probabilidad_mora":0.9961,"prediccion":1,"decision":"rechazar","modelo_version":2,"run_id":"784a681b3e4947049aa038fae7a8f86a","pod":"4ac3568995ad"}
+$ curl -s -o /dev/null -w 'HTTP %{http_code} (entrada inválida)\n' -X POST http://127.0.0.1:8001/predict -H 'Content-Type: application/json' -d '{"ingreso_mensual":-5}'
+HTTP 422 (entrada inv�lida)
+
+$ docker inspect --format '{{.State.Health.Status}}' credito-api-prueba
+healthy
+
+$ docker logs credito-api-prueba 2>&1 | grep 'modelo cargado'
+[4ac3568995ad] modelo cargado: models:/credito-riesgo@produccion -> versión 2, run 784a681b3e4947049aa038fae7a8f86a
+
