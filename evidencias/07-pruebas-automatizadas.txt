@@ -1,0 +1,33 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0 -- <venv>\Scripts\python.exe
+rootdir: <repo>
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 17 items
+
+tests/test_api.py::test_predict_devuelve_probabilidad_version_y_pod PASSED [  5%]
+tests/test_api.py::test_entrada_invalida_422 PASSED                      [ 11%]
+tests/test_api.py::test_valores_extremos_422_y_no_500 PASSED             [ 17%]
+tests/test_api.py::test_health_503_sin_modelo PASSED                     [ 23%]
+tests/test_api.py::test_interfaz_html PASSED                             [ 29%]
+tests/test_concept_drift.py::test_criterio_tres_lotes_consecutivos[aucs0-None] PASSED [ 35%]
+tests/test_concept_drift.py::test_criterio_tres_lotes_consecutivos[aucs1-None] PASSED [ 41%]
+tests/test_concept_drift.py::test_criterio_tres_lotes_consecutivos[aucs2-None] PASSED [ 47%]
+tests/test_concept_drift.py::test_criterio_tres_lotes_consecutivos[aucs3-4] PASSED [ 52%]
+tests/test_concept_drift.py::test_cambio_de_regla_por_lote PASSED        [ 58%]
+tests/test_concept_drift.py::test_detecta_concept_drift_y_no_alarma_sin_cambio PASSED [ 64%]
+tests/test_data_drift.py::test_lote_sin_data_drift PASSED                [ 70%]
+tests/test_data_drift.py::test_detector_distingue_mismo_origen_de_derivado[lote_mismo_origen.csv-verde-variables0] PASSED [ 76%]
+tests/test_data_drift.py::test_detector_distingue_mismo_origen_de_derivado[lote_derivado.csv-rojo-variables1] PASSED [ 82%]
+tests/test_data_drift.py::test_tipos_del_csv_no_generan_falsas_alarmas PASSED [ 88%]
+tests/test_data_drift.py::test_lote_sin_una_variable_falla_con_mensaje_claro PASSED [ 94%]
+tests/test_data_drift.py::test_psi_de_una_variable_consigo_misma_es_cero PASSED [100%]
+
+============================== warnings summary ===============================
+<venv>\Lib\site-packages\fastapi\testclient.py:1
+  <venv>\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 17 passed, 1 warning in 7.71s ========================

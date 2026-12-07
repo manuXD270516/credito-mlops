@@ -1,11 +1,13 @@
-2026/12/07 03:30:57 INFO mlflow.tracking.fluent: Experiment with name 'credito-monitoreo' does not exist. Creating a new experiment.
+🏃 View run concept-drift-24-lotes at: http://127.0.0.1:5000/#/experiments/2/runs/c99626fe40194b73b62b61e50c38b429
+🧪 View experiment at: http://127.0.0.1:5000/#/experiments/2
 {
   "auc_base_media": 0.8927,
   "auc_base_desvio": 0.0171,
   "umbral_auc": 0.8414,
   "lotes_consecutivos": 3,
   "primer_lote_bajo_umbral": 11,
-  "lote_alarma_reentrenamiento": 13
+  "lote_alarma_reentrenamiento": 13,
+  "falsas_alarmas_100_series_sanas": 0.0
 }
 {'lote': 1, 'cambio_concepto': 0.0, 'roc_auc': 0.8829, 'f1': 0.7055, 'tasa_mora_real': 0.368, 'tasa_mora_predicha': 0.284, 'data_drift': 'verde', 'psi_score': 0.0157, 'bajo_umbral': False, 'alarma': False}
 {'lote': 2, 'cambio_concepto': 0.0, 'roc_auc': 0.9049, 'f1': 0.7516, 'tasa_mora_real': 0.364, 'tasa_mora_predicha': 0.28, 'data_drift': 'verde', 'psi_score': 0.0213, 'bajo_umbral': False, 'alarma': False}

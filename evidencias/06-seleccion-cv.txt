@@ -1,0 +1,66 @@
+🏃 View run regresion_logistica_C=0.1 at: http://127.0.0.1:5000/#/experiments/3/runs/c034219b1194407faf1eea60c71ab4a1
+🧪 View experiment at: http://127.0.0.1:5000/#/experiments/3
+🏃 View run regresion_logistica_C=1.0 at: http://127.0.0.1:5000/#/experiments/3/runs/b706fc48fa8642a3a74946a352f51004
+🧪 View experiment at: http://127.0.0.1:5000/#/experiments/3
+🏃 View run regresion_logistica_C=10.0 at: http://127.0.0.1:5000/#/experiments/3/runs/8fe9dd679ec4471cbfbf99fa78e0bd56
+🧪 View experiment at: http://127.0.0.1:5000/#/experiments/3
+🏃 View run random_forest_n_estimators=200_max_depth=6 at: http://127.0.0.1:5000/#/experiments/3/runs/b2591bab242b448190dd55cfe8d4b521
+🧪 View experiment at: http://127.0.0.1:5000/#/experiments/3
+🏃 View run random_forest_n_estimators=300_max_depth=12 at: http://127.0.0.1:5000/#/experiments/3/runs/d02074a7332a4dbdbfbae1b97dfb393d
+🧪 View experiment at: http://127.0.0.1:5000/#/experiments/3
+🏃 View run gradient_boosting_n_estimators=150_learning_rate=0.1_max_depth=2 at: http://127.0.0.1:5000/#/experiments/3/runs/b7f95f89fb0d49bbb7c97d2389493068
+🧪 View experiment at: http://127.0.0.1:5000/#/experiments/3
+🏃 View run gradient_boosting_n_estimators=300_learning_rate=0.05_max_depth=3 at: http://127.0.0.1:5000/#/experiments/3/runs/9e00c5b7420042d9a142962649e6fe45
+🧪 View experiment at: http://127.0.0.1:5000/#/experiments/3
+🏃 View run gradient_boosting_n_estimators=400_learning_rate=0.1_max_depth=4 at: http://127.0.0.1:5000/#/experiments/3/runs/faaa9e03fc88475c883a6441055da614
+🧪 View experiment at: http://127.0.0.1:5000/#/experiments/3
+{
+  "ranking_cv": [
+    {
+      "configuracion": "gradient_boosting_n_estimators=150_learning_rate=0.1_max_depth=2",
+      "cv_auc_media": 0.8988,
+      "cv_auc_desvio": 0.0135
+    },
+    {
+      "configuracion": "gradient_boosting_n_estimators=300_learning_rate=0.05_max_depth=3",
+      "cv_auc_media": 0.8957,
+      "cv_auc_desvio": 0.0159
+    },
+    {
+      "configuracion": "random_forest_n_estimators=200_max_depth=6",
+      "cv_auc_media": 0.8873,
+      "cv_auc_desvio": 0.015
+    },
+    {
+      "configuracion": "random_forest_n_estimators=300_max_depth=12",
+      "cv_auc_media": 0.8834,
+      "cv_auc_desvio": 0.0159
+    },
+    {
+      "configuracion": "gradient_boosting_n_estimators=400_learning_rate=0.1_max_depth=4",
+      "cv_auc_media": 0.8832,
+      "cv_auc_desvio": 0.0167
+    },
+    {
+      "configuracion": "regresion_logistica_C=1.0",
+      "cv_auc_media": 0.8779,
+      "cv_auc_desvio": 0.0187
+    },
+    {
+      "configuracion": "regresion_logistica_C=10.0",
+      "cv_auc_media": 0.8779,
+      "cv_auc_desvio": 0.0187
+    },
+    {
+      "configuracion": "regresion_logistica_C=0.1",
+      "cv_auc_media": 0.8778,
+      "cv_auc_desvio": 0.019
+    }
+  ],
+  "mejor_cv": "gradient_boosting_n_estimators=150_learning_rate=0.1_max_depth=2",
+  "error_estandar_mejor": 0.006,
+  "dentro_de_1_ee": [
+    "gradient_boosting_n_estimators=150_learning_rate=0.1_max_depth=2",
+    "gradient_boosting_n_estimators=300_learning_rate=0.05_max_depth=3"
+  ]
+}

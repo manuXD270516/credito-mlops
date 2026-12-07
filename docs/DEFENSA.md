@@ -60,8 +60,10 @@ Para justificar umbrales y retraso de etiquetas, ver [`ARQUITECTURA.md`](ARQUITE
 | Pregunta | Respuesta corta |
 |---|---|
 | ¿Por qué un alias y no un stage? | MLflow 3 deprecó los stages. Mover el alias promueve una versión sin reconstruir imágenes. |
-| ¿Cómo vuelvo a la versión anterior? | `MlflowClient().set_registered_model_alias("credito-riesgo", "produccion", 1)` y `kubectl rollout restart deploy/credito-api`. |
-| ¿Qué pasa si MLflow se cae? | Los pods que ya cargaron el modelo siguen sirviendo, porque lo tienen en memoria. Un pod nuevo no pasa la readiness hasta que MLflow vuelva. |
+| ¿Cómo vuelvo a la versión anterior? | Se mueve el alias en el MLflow **del clúster** (con port-forward a `svc/mlflow`) a la versión 1 y después `kubectl rollout restart deploy/credito-api`. Está probado en vivo en `bash scripts/rollback_demo.sh` (`evidencias/08-rollback-alias.txt`). Como el almacén del clúster es una instantánea, para que el cambio sobreviva a un reinicio de MLflow hay que reconstruir su imagen. |
+| ¿Qué pasa si MLflow se cae? | Los pods que ya cargaron el modelo siguen sirviendo, porque lo tienen en memoria. Un pod nuevo reintenta 60 s, termina con error y Kubernetes lo reinicia con espera creciente (CrashLoopBackOff) hasta que MLflow vuelva; mientras tanto no recibe tráfico. MLflow tiene livenessProbe, así que si se cuelga se reinicia solo. |
+| ¿No es optimista el AUC de 0,9025? | Sí: se eligió sobre el mismo test. Por eso se controló con validación cruzada sobre el train (`credito-seleccion-cv`). La misma configuración gana (0,8988 ± 0,0135). |
+| ¿Por qué los primeros commits tienen la misma hora? | El código se desarrolló y probó fuera del repositorio y se subió por fases. El historial lo dice tal cual (`docs/REPARTO.md`), y las correcciones de la validación están en commits aparte. |
 | ¿Por qué KS y no PSI en las continuas? | KS no necesita discretizar y compara la distribución completa. El PSI depende de los cortes elegidos. |
 | ¿Por qué Bonferroni? | Son 4 pruebas KS por lote. Sin corrección, la probabilidad de al menos una falsa alarma sube a cerca del 19 %. |
 | ¿Por qué la alarma tarda 3 lotes? | Es el costo de no reaccionar al ruido: con 1 lote, una semana mala dispararía un reentrenamiento. |

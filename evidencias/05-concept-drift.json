@@ -5,6 +5,7 @@
   "lotes_consecutivos": 3,
   "primer_lote_bajo_umbral": 11,
   "lote_alarma_reentrenamiento": 13,
+  "falsas_alarmas_100_series_sanas": 0.0,
   "lotes": [
     {
       "lote": 1,
