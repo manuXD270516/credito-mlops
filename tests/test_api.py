@@ -29,6 +29,14 @@ def test_entrada_invalida_422():
     assert cliente_con_modelo().post("/predict", json={**SOLICITUD, "tipo_empleo": "otro"}).status_code == 422
 
 
+def test_valores_extremos_422_y_no_500():
+    c = cliente_con_modelo()
+    extremo = {**SOLICITUD, "deuda_actual": 1e308, "monto_solicitado": 1e308, "ingreso_mensual": 0.0001}
+    assert c.post("/predict", json=extremo).status_code == 422
+    assert c.post("/predict", content='{"ingreso_mensual": Infinity}', headers={"Content-Type": "application/json"}).status_code == 422
+    assert c.post("/predict", json={**SOLICITUD, "ingreso_mensual": 1_000_000, "monto_solicitado": 10_000_000}).status_code == 200
+
+
 def test_health_503_sin_modelo():
     servicio.estado["modelo"] = None
     assert TestClient(servicio.app).get("/health").status_code == 503

@@ -4,7 +4,7 @@ Pruebas por tipo de variable:
 - Continuas (ingreso, deuda, antigüedad, monto): Kolmogorov-Smirnov de dos muestras. No supone una
   distribución y compara la forma completa (no solo la media); las cuatro son asimétricas (gamma/exponencial).
 - Discretas o categóricas (plazo_meses, tipo_empleo, proposito): PSI (índice de estabilidad poblacional),
-  con chi-cuadrado como prueba de significación complementaria. KS no es válido con pocos valores
+  que decide la alerta; el p-valor de chi-cuadrado se informa solo como dato. KS no es válido con pocos valores
   repetidos (plazo tiene 7), y el PSI mide cuánto se movió cada categoría.
 
 Umbrales:
@@ -52,7 +52,37 @@ def chi2(ref: pd.Series, actual: pd.Series) -> float:
     return float(stats.chi2_contingency(tabla)[1])
 
 
+def normalizar_lote(ref: pd.DataFrame, lote: pd.DataFrame) -> pd.DataFrame:
+    """Valida el esquema del lote y lo lleva a los tipos de la referencia.
+
+    Sin esto, un plazo_meses leído como float ("24.0") contaría como una categoría nueva frente a "24"
+    y daría un PSI enorme sobre un lote sano. Falla con un mensaje claro si falta una variable o si un
+    valor no se puede convertir.
+    """
+    faltan = [v for v in CONTINUAS + DISCRETAS if v not in lote.columns]
+    if faltan:
+        raise ValueError(f"al lote le faltan variables de entrada: {faltan}")
+    lote = lote[CONTINUAS + DISCRETAS].copy()
+    for v in CONTINUAS + DISCRETAS:
+        try:
+            if pd.api.types.is_integer_dtype(ref[v]):
+                lote[v] = pd.to_numeric(lote[v], errors="raise").round().astype(ref[v].dtype)
+            elif pd.api.types.is_numeric_dtype(ref[v]):
+                lote[v] = pd.to_numeric(lote[v], errors="raise").astype(float)
+            else:
+                lote[v] = lote[v].astype(str).str.strip()
+        except (ValueError, TypeError) as e:
+            raise ValueError(f"la variable {v} no tiene el tipo de la referencia ({ref[v].dtype}): {e}") from e
+    return lote
+
+
 def evaluar_lote(ref: pd.DataFrame, lote: pd.DataFrame) -> dict:
+    """Compara cada variable del lote con la referencia.
+
+    La alerta de las discretas la decide solo el PSI. El p-valor de chi-cuadrado se informa aparte
+    (`chi2_p_informativo`), sin corrección por comparaciones múltiples, como referencia y no como regla.
+    """
+    lote = normalizar_lote(ref, lote)
     variables = []
     for v in CONTINUAS:
         r = stats.ks_2samp(ref[v], lote[v])
@@ -61,8 +91,8 @@ def evaluar_lote(ref: pd.DataFrame, lote: pd.DataFrame) -> dict:
                           "umbral": f"p < {ALFA_KS:.4f}", "alerta": bool(r.pvalue < ALFA_KS)})
     for v in DISCRETAS:
         valor = psi(ref[v], lote[v])
-        variables.append({"variable": v, "tipo": "discreta/categórica", "prueba": "PSI (+ chi-cuadrado)",
-                          "estadistico": round(valor, 4), "p_valor": chi2(ref[v], lote[v]),
+        variables.append({"variable": v, "tipo": "discreta/categórica", "prueba": "PSI",
+                          "estadistico": round(valor, 4), "chi2_p_informativo": chi2(ref[v], lote[v]),
                           "umbral": f"PSI > {UMBRAL_PSI}", "alerta": bool(valor > UMBRAL_PSI)})
     alertas = [x["variable"] for x in variables if x["alerta"]]
     return {"estado": "rojo" if alertas else "verde", "variables_con_drift": alertas,
@@ -93,8 +123,9 @@ def calibrar(n_lotes: int = 200, tam: int = 500) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Prueba de data drift de un lote contra el baseline")
-    ap.add_argument("--lote", help="CSV del lote nuevo")
-    ap.add_argument("--calibrar", action="store_true", help="estima falsas alarmas y detección")
+    modo = ap.add_mutually_exclusive_group(required=True)
+    modo.add_argument("--lote", help="CSV del lote nuevo")
+    modo.add_argument("--calibrar", action="store_true", help="estima falsas alarmas y detección")
     args = ap.parse_args()
     if args.calibrar:
         print(json.dumps(calibrar(), indent=2, ensure_ascii=False))

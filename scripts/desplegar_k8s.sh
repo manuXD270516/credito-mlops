@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NODO="${NODO:-desktop-control-plane}"
-for img in credito-mlflow:1.0.0 credito-api:1.0.0; do
+for img in credito-mlflow:1.1.0 credito-api:1.1.0; do
   echo "Cargando $img en el nodo $NODO"
   docker save "$img" | docker exec -i "$NODO" ctr -n k8s.io images import - >/dev/null
 done

@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: credito-api:1.0.0
+          image: credito-api:1.1.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
@@ -32,10 +32,16 @@ spec:
             initialDelaySeconds: 5
             periodSeconds: 3
             failureThreshold: 2
+          # La carga del modelo puede tardar mientras MLflow arranca: la startupProbe da hasta 90 s
+          # (18 x 5 s) antes de que la liveness empiece a contar, en lugar de un retardo fijo.
+          startupProbe:
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 5
+            failureThreshold: 18
           livenessProbe:
             httpGet: {path: /health, port: 8000}
-            initialDelaySeconds: 90
             periodSeconds: 10
+            failureThreshold: 3
           resources:
             requests: {cpu: 100m, memory: 384Mi}
             limits: {memory: 768Mi}

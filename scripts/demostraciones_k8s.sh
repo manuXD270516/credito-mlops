@@ -22,8 +22,13 @@ echo "# b) desde el anfitrión por el LoadBalancer ($URL), una conexión nueva p
 paso "for i in \$(seq 1 15); do curl -s $URL/predict -H 'Content-Type: application/json' -d '{\"ingreso_mensual\":1800,\"deuda_actual\":1500,\"antiguedad_laboral\":4,\"monto_solicitado\":6000,\"plazo_meses\":24,\"tipo_empleo\":\"asalariado\",\"proposito\":\"consumo\"}' | grep -o '\"pod\":\"[^\"]*\"'; done | sort | uniq -c"
 
 titulo "3) AUTORREPARACIÓN: SE BORRA UN POD Y EL SERVICIO SIGUE RESPONDIENDO"
-LOG=$(mktemp)
-( fin=$((SECONDS + 45)); while [ $SECONDS -lt $fin ]; do curl -s -o /dev/null -m 2 -w '%{http_code}\n' $URL/health >> "$LOG"; sleep 0.2; done ) &
+LOG=$(mktemp); LOGP=$(mktemp)
+CUERPO='{"ingreso_mensual":1800,"deuda_actual":1500,"antiguedad_laboral":4,"monto_solicitado":6000,"plazo_meses":24,"tipo_empleo":"asalariado","proposito":"consumo"}'
+( fin=$((SECONDS + 45)); while [ $SECONDS -lt $fin ]; do
+    curl -s -o /dev/null -m 2 -w '%{http_code}\n' $URL/health >> "$LOG"
+    curl -s -o /dev/null -m 2 -w '%{http_code}\n' -X POST $URL/predict -H 'Content-Type: application/json' -d "$CUERPO" >> "$LOGP"
+    sleep 0.2
+  done ) &
 CARGA=$!
 sleep 3
 VICTIMA=$(kubectl -n $NS get pods -l app=credito-api -o jsonpath='{.items[0].metadata.name}')
@@ -37,7 +42,10 @@ paso "kubectl -n $NS get pods -l app=credito-api"
 echo "# peticiones a /health durante la prueba (código HTTP: cantidad):"
 sort "$LOG" | uniq -c
 echo "# respuestas distintas de 200: $(grep -vc '^200$' "$LOG")"
-rm -f "$LOG"
+echo "# inferencias POST /predict durante la prueba (código HTTP: cantidad):"
+sort "$LOGP" | uniq -c
+echo "# inferencias con respuesta distinta de 200: $(grep -vc '^200$' "$LOGP")"
+rm -f "$LOG" "$LOGP"
 
 titulo "4) ESCALADO: DE 3 A 5 RÉPLICAS Y DE VUELTA A 3"
 paso "kubectl -n $NS scale deploy/credito-api --replicas=5"
