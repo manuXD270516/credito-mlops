@@ -1,0 +1,49 @@
+2026/12/07 03:24:21 INFO mlflow.tracking.fluent: Experiment with name 'credito-riesgo' does not exist. Creating a new experiment.
+regresion_logistica_C=0.1                                    roc_auc=0.8774 f1=0.7022
+🏃 View run regresion_logistica_C=0.1 at: http://127.0.0.1:5000/#/experiments/1/runs/8b721a03a90c463eb10b1aebce5a5f03
+🧪 View experiment at: http://127.0.0.1:5000/#/experiments/1
+regresion_logistica_C=1.0                                    roc_auc=0.8773 f1=0.7005
+🏃 View run regresion_logistica_C=1.0 at: http://127.0.0.1:5000/#/experiments/1/runs/26e97b5e9a5241469e62a2e7158990d6
+🧪 View experiment at: http://127.0.0.1:5000/#/experiments/1
+regresion_logistica_C=10.0                                   roc_auc=0.8773 f1=0.7005
+🏃 View run regresion_logistica_C=10.0 at: http://127.0.0.1:5000/#/experiments/1/runs/8dead066f221473a8490f8502038b9dd
+🧪 View experiment at: http://127.0.0.1:5000/#/experiments/1
+random_forest_n_estimators=200_max_depth=6                   roc_auc=0.8912 f1=0.6675
+🏃 View run random_forest_n_estimators=200_max_depth=6 at: http://127.0.0.1:5000/#/experiments/1/runs/cc6f5692ef00456cb6cd125607355bc3
+🧪 View experiment at: http://127.0.0.1:5000/#/experiments/1
+random_forest_n_estimators=300_max_depth=12                  roc_auc=0.8940 f1=0.7062
+🏃 View run random_forest_n_estimators=300_max_depth=12 at: http://127.0.0.1:5000/#/experiments/1/runs/da6cd8072da64bd8951c2fe40850db06
+🧪 View experiment at: http://127.0.0.1:5000/#/experiments/1
+gradient_boosting_n_estimators=150_learning_rate=0.1_max_depth=2 roc_auc=0.9025 f1=0.7371
+🏃 View run gradient_boosting_n_estimators=150_learning_rate=0.1_max_depth=2 at: http://127.0.0.1:5000/#/experiments/1/runs/784a681b3e4947049aa038fae7a8f86a
+🧪 View experiment at: http://127.0.0.1:5000/#/experiments/1
+gradient_boosting_n_estimators=300_learning_rate=0.05_max_depth=3 roc_auc=0.8997 f1=0.7341
+🏃 View run gradient_boosting_n_estimators=300_learning_rate=0.05_max_depth=3 at: http://127.0.0.1:5000/#/experiments/1/runs/2ed1fcc9dadc414a84d5e0abcc6dd46d
+🧪 View experiment at: http://127.0.0.1:5000/#/experiments/1
+gradient_boosting_n_estimators=400_learning_rate=0.1_max_depth=4 roc_auc=0.8938 f1=0.7225
+🏃 View run gradient_boosting_n_estimators=400_learning_rate=0.1_max_depth=4 at: http://127.0.0.1:5000/#/experiments/1/runs/0871fcc5e7374c58a301bb2a83e10204
+🧪 View experiment at: http://127.0.0.1:5000/#/experiments/1
+Successfully registered model 'credito-riesgo'.
+2026/12/07 03:30:02 WARNING mlflow.tracking._model_registry.fluent: Run with id 8b721a03a90c463eb10b1aebce5a5f03 has no artifacts at artifact path 'modelo', registering model based on models:/m-ada9d3c58682416995b8ec81d287db28 instead
+2026/12/07 03:30:03 INFO mlflow.store.model_registry.abstract_store: Waiting up to 300 seconds for model version to finish creation. Model name: credito-riesgo, version 1
+Created version '1' of model 'credito-riesgo'.
+Registered model 'credito-riesgo' already exists. Creating a new version of this model...
+2026/12/07 03:30:03 WARNING mlflow.tracking._model_registry.fluent: Run with id 784a681b3e4947049aa038fae7a8f86a has no artifacts at artifact path 'modelo', registering model based on models:/m-f07840d785674dd88f19e3d7b896be61 instead
+2026/12/07 03:30:03 INFO mlflow.store.model_registry.abstract_store: Waiting up to 300 seconds for model version to finish creation. Model name: credito-riesgo, version 2
+Created version '2' of model 'credito-riesgo'.
+{
+  "baseline": {
+    "version": 1,
+    "run_id": "8b721a03a90c463eb10b1aebce5a5f03",
+    "run": "regresion_logistica_C=0.1",
+    "roc_auc": 0.8774,
+    "f1": 0.7022
+  },
+  "produccion": {
+    "version": 2,
+    "run_id": "784a681b3e4947049aa038fae7a8f86a",
+    "run": "gradient_boosting_n_estimators=150_learning_rate=0.1_max_depth=2",
+    "roc_auc": 0.9025,
+    "f1": 0.7371
+  }
+}

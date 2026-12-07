@@ -1,0 +1,5 @@
+# Entorno local de desarrollo y pruebas: dependencias directas fijadas (requirements.in) más pytest y httpx.
+# requirements.txt es el lock completo para Linux que usan las imágenes.
+-r requirements.in
+pytest==9.2.0
+httpx==0.29.0

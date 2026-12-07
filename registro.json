@@ -1,0 +1,16 @@
+{
+  "baseline": {
+    "version": 1,
+    "run_id": "8b721a03a90c463eb10b1aebce5a5f03",
+    "run": "regresion_logistica_C=0.1",
+    "roc_auc": 0.8774,
+    "f1": 0.7022
+  },
+  "produccion": {
+    "version": 2,
+    "run_id": "784a681b3e4947049aa038fae7a8f86a",
+    "run": "gradient_boosting_n_estimators=150_learning_rate=0.1_max_depth=2",
+    "roc_auc": 0.9025,
+    "f1": 0.7371
+  }
+}
