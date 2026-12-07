@@ -1,7 +1,10 @@
 
 =================== ESTADO INICIAL ===================
-$ curl -s localhost:8095/info
-{"modelo":"credito-riesgo","alias":"produccion","uri":"models:/credito-riesgo@produccion","uri_cargada":"models:/credito-riesgo/2","version":2,"run_id":"784a681b3e4947049aa038fae7a8f86a","tracking_uri":"http://mlflow:5000","pod":"credito-api-7ccf8f6bbc-cnhkl"}
+# versión y run que sirve cada pod (30 consultas a /info):
+      8 "version":2,"run_id":"784a681b3e4947049aa038fae7a8f86a","pod":"credito-api-bff8f9f45-8hrs8"
+      6 "version":2,"run_id":"784a681b3e4947049aa038fae7a8f86a","pod":"credito-api-bff8f9f45-cdscl"
+     16 "version":2,"run_id":"784a681b3e4947049aa038fae7a8f86a","pod":"credito-api-bff8f9f45-dbbm5"
+# versiones distintas sirviendo a la vez: 1
 
 =================== ROLLBACK: produccion -> versión 1 (baseline) y reinicio escalonado de la API ===================
 $ mover 1
@@ -16,14 +19,18 @@ Waiting for deployment "credito-api" rollout to finish: 1 out of 3 new replicas 
 Waiting for deployment "credito-api" rollout to finish: 2 out of 3 new replicas have been updated...
 Waiting for deployment "credito-api" rollout to finish: 2 out of 3 new replicas have been updated...
 Waiting for deployment "credito-api" rollout to finish: 2 out of 3 new replicas have been updated...
-Waiting for deployment "credito-api" rollout to finish: 2 out of 3 new replicas have been updated...
 Waiting for deployment "credito-api" rollout to finish: 1 old replicas are pending termination...
 Waiting for deployment "credito-api" rollout to finish: 1 old replicas are pending termination...
 Waiting for deployment "credito-api" rollout to finish: 1 old replicas are pending termination...
 deployment "credito-api" successfully rolled out
-$ for i in $(seq 1 9); do curl -s localhost:8095/info | grep -o '"version":[0-9]*,"run_id":"[^"]*"'; done | sort | uniq -c
-      9 "version":1,"run_id":"8b721a03a90c463eb10b1aebce5a5f03"
-
+# inferencias POST /predict durante el reinicio escalonado (código HTTP: cantidad):
+     96 200
+# respuestas distintas de 200: 0
+# versión y run que sirve cada pod (30 consultas a /info):
+      7 "version":1,"run_id":"8b721a03a90c463eb10b1aebce5a5f03","pod":"credito-api-5fbff99984-ghst6"
+     11 "version":1,"run_id":"8b721a03a90c463eb10b1aebce5a5f03","pod":"credito-api-5fbff99984-gnj2w"
+     12 "version":1,"run_id":"8b721a03a90c463eb10b1aebce5a5f03","pod":"credito-api-5fbff99984-zzqvv"
+# versiones distintas sirviendo a la vez: 1
 
 =================== VUELTA A LA VERSIÓN 2 ===================
 $ mover 2
@@ -43,13 +50,18 @@ Waiting for deployment "credito-api" rollout to finish: 1 old replicas are pendi
 Waiting for deployment "credito-api" rollout to finish: 1 old replicas are pending termination...
 Waiting for deployment "credito-api" rollout to finish: 1 old replicas are pending termination...
 deployment "credito-api" successfully rolled out
-$ for i in $(seq 1 9); do curl -s localhost:8095/info | grep -o '"version":[0-9]*,"run_id":"[^"]*"'; done | sort | uniq -c
-      9 "version":2,"run_id":"784a681b3e4947049aa038fae7a8f86a"
-
+# inferencias POST /predict durante el reinicio escalonado (código HTTP: cantidad):
+     96 200
+# respuestas distintas de 200: 0
+# versión y run que sirve cada pod (30 consultas a /info):
+      4 "version":2,"run_id":"784a681b3e4947049aa038fae7a8f86a","pod":"credito-api-79bc47697f-66xck"
+     14 "version":2,"run_id":"784a681b3e4947049aa038fae7a8f86a","pod":"credito-api-79bc47697f-9jjrz"
+     12 "version":2,"run_id":"784a681b3e4947049aa038fae7a8f86a","pod":"credito-api-79bc47697f-r4trw"
+# versiones distintas sirviendo a la vez: 1
 $ kubectl -n credito-mlops get pods
 NAME                           READY   STATUS    RESTARTS   AGE
-credito-api-54844954b5-cc6wz   1/1     Running   0          18s
-credito-api-54844954b5-p62n9   1/1     Running   0          12s
-credito-api-54844954b5-v64tx   1/1     Running   0          24s
-mlflow-56f6bd65df-nzg2w        1/1     Running   0          5m28s
+credito-api-79bc47697f-66xck   1/1     Running   0          24s
+credito-api-79bc47697f-9jjrz   1/1     Running   0          18s
+credito-api-79bc47697f-r4trw   1/1     Running   0          29s
+mlflow-6c5bd4744-7rcnm         1/1     Running   0          3m6s
 

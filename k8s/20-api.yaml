@@ -18,8 +18,13 @@ spec:
     spec:
       containers:
         - name: api
-          image: credito-api:1.1.0
+          image: credito-api:1.2.0
           imagePullPolicy: IfNotPresent
+          # Al terminar, el pod espera 5 s antes de cerrar para que el Service deje de enviarle pedidos
+          # (evita respuestas cortadas durante un rolling update).
+          lifecycle:
+            preStop:
+              sleep: {seconds: 5}
           ports:
             - containerPort: 8000
           env:

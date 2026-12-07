@@ -49,7 +49,7 @@ cd credito-mlops
 uv venv --python 3.12 .venv
 source .venv/Scripts/activate      # en Linux o macOS: source .venv/bin/activate
 uv pip install -r requirements-dev.txt
-python -m pytest -q                # 18 pruebas: API, data drift y concept drift (no necesitan MLflow)
+python -m pytest -q                # 20 pruebas: API, data drift y concept drift (no necesitan MLflow)
 ```
 
 ### 2. Fase 1: entrenamiento con MLflow
@@ -85,7 +85,7 @@ Conviene correrlo antes del paso 4, para que la imagen de MLflow incluya tambié
 ### 4. Fase 2: imágenes y prueba del contenedor
 
 ```bash
-bash scripts/construir_imagenes.sh   # credito-api:1.1.0 y credito-mlflow:1.1.0
+bash scripts/construir_imagenes.sh   # credito-api:1.2.0 y credito-mlflow:1.2.0
 bash scripts/probar_contenedor.sh
 ```
 
@@ -97,15 +97,16 @@ La imagen de MLflow copia el almacén `mlflow-store/` en el momento del build: e
 bash scripts/desplegar_k8s.sh
 bash scripts/demostraciones_k8s.sh
 bash scripts/rollback_demo.sh        # opcional: produccion -> v1 y de vuelta a v2 en el clúster
+bash scripts/caida_mlflow.sh        # opcional: MLflow cae, el servicio sigue y se recupera (unos 3 min)
 ```
 
 `desplegar_k8s.sh` está pensado para el Kubernetes de Docker Desktop. Ese clúster es kind y no ve las imágenes locales, así que el script las carga en el nodo con `ctr images import`. La API y la UI quedan en <http://localhost:8095>. En otro clúster local cambia la carga de imágenes y, si no hay LoadBalancer, el acceso:
 
 | Clúster | Cargar las imágenes | Acceso a la API |
 |---|---|---|
-| kind | `kind load docker-image credito-api:1.1.0 credito-mlflow:1.1.0` | `kubectl -n credito-mlops port-forward svc/credito-api 8095:8095` |
-| minikube | `minikube image load credito-api:1.1.0` (y la de MLflow) | `minikube service -n credito-mlops credito-api` o port-forward |
-| k3d | `k3d image import credito-api:1.1.0 credito-mlflow:1.1.0` | port-forward |
+| kind | `kind load docker-image credito-api:1.2.0 credito-mlflow:1.2.0` | `kubectl -n credito-mlops port-forward svc/credito-api 8095:8095` |
+| minikube | `minikube image load credito-api:1.2.0` (y la de MLflow) | `minikube service -n credito-mlops credito-api` o port-forward |
+| k3d | `k3d image import credito-api:1.2.0 credito-mlflow:1.2.0` | port-forward |
 
 Después de cargar las imágenes: `kubectl apply -f k8s/`.
 
@@ -129,19 +130,20 @@ powershell -File scripts/detener_mlflow_local.ps1   # en Linux: detener el proce
 | Archivo | Contenido |
 |---|---|
 | `evidencias/01-entrenamiento-mlflow.txt` | Salida del entrenamiento: 8 runs, versiones y alias |
-| `evidencias/capturas/01-mlflow-runs.png` | Experimento ordenado por `roc_auc` |
+| `evidencias/capturas/01-mlflow-runs.png` | Experimento filtrado por `metrics.roc_auc > 0.89` y ordenado por `roc_auc`, con las métricas visibles |
 | `evidencias/capturas/01b-mlflow-comparacion.png` | Vista de comparación de los 8 runs |
 | `evidencias/capturas/01c-mlflow-run-produccion.png` | Run del modelo desplegado, enlazado a `credito-riesgo v2` |
 | `evidencias/capturas/02-mlflow-registro.png` | Model Registry con alias `produccion` (v2) y `baseline` (v1) |
-| `evidencias/02-docker-contenedor.txt` | Imágenes 1.1.0, versiones, predicciones y validación de entrada (422) dentro de contenedores |
-| `evidencias/03-k8s-despliegue.txt` | Rolling update a 1.1.0: 3/3 réplicas de la API y 1/1 de MLflow |
-| `evidencias/03-k8s-demostraciones.txt` | Réplicas, balanceo, autorreparación (0 fallos en 133 consultas a `/health` y en 133 inferencias) y escalado 3 → 5 → 3 |
+| `evidencias/02-docker-contenedor.txt` | Imágenes 1.2.0, versiones, predicciones y validación de entrada (422) dentro de contenedores |
+| `evidencias/03-k8s-despliegue.txt` | Rolling update a 1.2.0: 3/3 réplicas de la API y 1/1 de MLflow; un campo mal escrito devuelve 422 |
+| `evidencias/03-k8s-demostraciones.txt` | Réplicas, balanceo, autorreparación (0 fallos en 143 consultas a `/health` y en 143 inferencias) y escalado 3 → 5 → 3 |
 | `evidencias/capturas/03-ui-prediccion.png` | UI contra el clúster, con el pod que respondió |
 | `evidencias/04-data-drift.txt` | Prueba verde y roja, detalle por variable y calibración de umbrales |
 | `evidencias/05-concept-drift.{txt,json,png}` | Métricas por lote, alarma de reentrenamiento, gráfica temporal y falsas alarmas en 100 series sanas |
 | `evidencias/06-seleccion-cv.txt` | Validación cruzada de las 8 configuraciones sobre el train |
-| `evidencias/07-pruebas-automatizadas.txt` | Suite de pytest: 18 pruebas que pasan |
-| `evidencias/08-rollback-alias.txt` | Rollback por alias en el clúster: de v2 a v1 y de vuelta a v2 |
+| `evidencias/07-pruebas-automatizadas.txt` | Suite de pytest: 20 pruebas que pasan |
+| `evidencias/08-rollback-alias.txt` | Rollback por alias en el clúster: de v2 a v1 y de vuelta a v2, con 0 respuestas distintas de 200 durante cada reinicio y una sola versión sirviendo en cada fase |
+| `evidencias/09-caida-mlflow.txt` | Caída del registro: con MLflow en 0 réplicas las inferencias siguen en 200, el pod nuevo queda fuera del Service y se recupera al volver MLflow |
 
 ## Documentación
 

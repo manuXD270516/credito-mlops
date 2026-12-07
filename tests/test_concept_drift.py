@@ -51,8 +51,11 @@ def _aucs(modelo, semilla, concepto):
 
 
 def test_detecta_concept_drift_y_no_alarma_sin_cambio(modelo):
-    base = _aucs(modelo, 30_000, lambda k: 0.0)
-    umbral = float(np.mean(base) - 3 * np.std(base, ddof=1))
-    assert lote_alarma(base, umbral) is None                        # verde: misma regla
+    # El umbral se calibra con una serie sana y se evalúa en series distintas (semillas disjuntas):
+    # si se verificara sobre la misma serie que lo define, el "verde" no podría fallar.
+    calibracion = _aucs(modelo, 30_000, lambda k: 0.0)
+    umbral = float(np.mean(calibracion) - 3 * np.std(calibracion, ddof=1))
+    sana = _aucs(modelo, 35_000, lambda k: 0.0)
+    assert lote_alarma(sana, umbral) is None                        # verde: misma regla, serie independiente
     alarma = lote_alarma(_aucs(modelo, 40_000, cambio), umbral)     # rojo: la regla cambia desde el lote 9
     assert alarma is not None and 9 <= alarma <= 16

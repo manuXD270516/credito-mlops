@@ -12,6 +12,7 @@ import time
 from contextlib import asynccontextmanager
 from enum import Enum
 from pathlib import Path
+from typing import Literal
 
 import mlflow
 import pandas as pd
@@ -42,16 +43,21 @@ class Proposito(str, Enum):
     educacion = "educacion"
 
 
+# Plazos que existen en los datos de entrenamiento (credito.datos.PLAZOS; lo comprueba una prueba).
+PlazoMeses = Literal[6, 12, 18, 24, 36, 48, 60]
+
+
 class Solicitud(BaseModel):
-    # Cotas realistas y sin infinitos ni NaN: una entrada fuera de rango devuelve 422, nunca 500.
-    model_config = ConfigDict(allow_inf_nan=False)
+    # Cotas realistas, sin infinitos ni NaN, todos los campos obligatorios y ninguno desconocido:
+    # un campo mal escrito ("tipo_emplo") devuelve 422 en lugar de caer en silencio a un valor por defecto.
+    model_config = ConfigDict(allow_inf_nan=False, extra="forbid")
     ingreso_mensual: float = Field(ge=50, le=1_000_000, examples=[1800.0])
     deuda_actual: float = Field(ge=0, le=10_000_000, examples=[1500.0])
     antiguedad_laboral: float = Field(ge=0, le=60, examples=[4.0])
     monto_solicitado: float = Field(gt=0, le=10_000_000, examples=[6000.0])
-    plazo_meses: int = Field(gt=0, le=120, examples=[24])
-    tipo_empleo: TipoEmpleo = TipoEmpleo.asalariado
-    proposito: Proposito = Proposito.consumo
+    plazo_meses: PlazoMeses = Field(examples=[24])
+    tipo_empleo: TipoEmpleo
+    proposito: Proposito
 
 
 def cargar_modelo(intentos: int = 30, espera: float = 2.0) -> None:
@@ -83,7 +89,7 @@ async def ciclo_de_vida(_: FastAPI):
     yield
 
 
-app = FastAPI(title="API de riesgo crediticio", version="1.1.0", lifespan=ciclo_de_vida)
+app = FastAPI(title="API de riesgo crediticio", version="1.2.0", lifespan=ciclo_de_vida)
 
 
 @app.exception_handler(RequestValidationError)

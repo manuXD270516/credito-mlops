@@ -4,25 +4,27 @@ rootdir: <repo>
 configfile: pytest.ini
 testpaths: tests
 plugins: anyio-4.16.0
-collecting ... collected 18 items
+collecting ... collected 20 items
 
 tests/test_api.py::test_predict_devuelve_probabilidad_version_y_pod PASSED [  5%]
-tests/test_api.py::test_entrada_invalida_422 PASSED                      [ 11%]
-tests/test_api.py::test_valores_extremos_422_y_no_500 PASSED             [ 16%]
-tests/test_api.py::test_health_503_sin_modelo PASSED                     [ 22%]
-tests/test_api.py::test_interfaz_html PASSED                             [ 27%]
-tests/test_concept_drift.py::test_criterio_tres_lotes_consecutivos[aucs0-None] PASSED [ 33%]
-tests/test_concept_drift.py::test_criterio_tres_lotes_consecutivos[aucs1-None] PASSED [ 38%]
-tests/test_concept_drift.py::test_criterio_tres_lotes_consecutivos[aucs2-None] PASSED [ 44%]
-tests/test_concept_drift.py::test_criterio_tres_lotes_consecutivos[aucs3-4] PASSED [ 50%]
-tests/test_concept_drift.py::test_cambio_de_regla_por_lote PASSED        [ 55%]
-tests/test_concept_drift.py::test_detecta_concept_drift_y_no_alarma_sin_cambio PASSED [ 61%]
-tests/test_data_drift.py::test_lote_sin_data_drift PASSED                [ 66%]
-tests/test_data_drift.py::test_detector_distingue_mismo_origen_de_derivado[lote_mismo_origen.csv-verde-variables0] PASSED [ 72%]
-tests/test_data_drift.py::test_detector_distingue_mismo_origen_de_derivado[lote_derivado.csv-rojo-variables1] PASSED [ 77%]
-tests/test_data_drift.py::test_tipos_del_csv_no_generan_falsas_alarmas PASSED [ 83%]
-tests/test_data_drift.py::test_entero_no_exacto_se_rechaza PASSED        [ 88%]
-tests/test_data_drift.py::test_lote_sin_una_variable_falla_con_mensaje_claro PASSED [ 94%]
+tests/test_api.py::test_entrada_invalida_422 PASSED                      [ 10%]
+tests/test_api.py::test_valores_extremos_422_y_no_500 PASSED             [ 15%]
+tests/test_api.py::test_campo_desconocido_u_omitido_422 PASSED           [ 20%]
+tests/test_api.py::test_plazos_del_entrenamiento PASSED                  [ 25%]
+tests/test_api.py::test_health_503_sin_modelo PASSED                     [ 30%]
+tests/test_api.py::test_interfaz_html PASSED                             [ 35%]
+tests/test_concept_drift.py::test_criterio_tres_lotes_consecutivos[aucs0-None] PASSED [ 40%]
+tests/test_concept_drift.py::test_criterio_tres_lotes_consecutivos[aucs1-None] PASSED [ 45%]
+tests/test_concept_drift.py::test_criterio_tres_lotes_consecutivos[aucs2-None] PASSED [ 50%]
+tests/test_concept_drift.py::test_criterio_tres_lotes_consecutivos[aucs3-4] PASSED [ 55%]
+tests/test_concept_drift.py::test_cambio_de_regla_por_lote PASSED        [ 60%]
+tests/test_concept_drift.py::test_detecta_concept_drift_y_no_alarma_sin_cambio PASSED [ 65%]
+tests/test_data_drift.py::test_lote_sin_data_drift PASSED                [ 70%]
+tests/test_data_drift.py::test_detector_distingue_mismo_origen_de_derivado[lote_mismo_origen.csv-verde-variables0] PASSED [ 75%]
+tests/test_data_drift.py::test_detector_distingue_mismo_origen_de_derivado[lote_derivado.csv-rojo-variables1] PASSED [ 80%]
+tests/test_data_drift.py::test_tipos_del_csv_no_generan_falsas_alarmas PASSED [ 85%]
+tests/test_data_drift.py::test_entero_no_exacto_se_rechaza PASSED        [ 90%]
+tests/test_data_drift.py::test_lote_sin_una_variable_falla_con_mensaje_claro PASSED [ 95%]
 tests/test_data_drift.py::test_psi_de_una_variable_consigo_misma_es_cero PASSED [100%]
 
 ============================== warnings summary ===============================
@@ -31,4 +33,4 @@ tests/test_data_drift.py::test_psi_de_una_variable_consigo_misma_es_cero PASSED 
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================== 18 passed, 1 warning in 7.06s ========================
+======================= 20 passed, 1 warning in 12.29s ========================

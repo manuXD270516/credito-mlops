@@ -5,12 +5,12 @@ cd "$(dirname "$0")/.."
 source scripts/comun.sh
 trap 'docker rm -f credito-api-prueba mlflow >/dev/null 2>&1 || true; docker network rm credito-net >/dev/null 2>&1 || true' EXIT
 titulo "IMÁGENES"
-paso "docker images --format '{{.Repository}}:{{.Tag}}  {{.Size}}' | grep -E '^credito-(api|mlflow):1.1.0 '"
-paso "docker run --rm credito-api:1.1.0 pip show mlflow scikit-learn fastapi | grep -E '^(Name|Version)'"
+paso "docker images --format '{{.Repository}}:{{.Tag}}  {{.Size}}' | grep -E '^credito-(api|mlflow):1.2.0 '"
+paso "docker run --rm credito-api:1.2.0 pip show mlflow scikit-learn fastapi | grep -E '^(Name|Version)'"
 titulo "LEVANTAR MLFLOW Y LA API EN UNA RED DE DOCKER"
 paso "docker network create credito-net"
-paso "docker run -d --name mlflow --network credito-net credito-mlflow:1.1.0"
-paso "docker run -d --name credito-api-prueba --network credito-net -p 8001:8000 -e MLFLOW_TRACKING_URI=http://mlflow:5000 credito-api:1.1.0"
+paso "docker run -d --name mlflow --network credito-net credito-mlflow:1.2.0"
+paso "docker run -d --name credito-api-prueba --network credito-net -p 8001:8000 -e MLFLOW_TRACKING_URI=http://mlflow:5000 credito-api:1.2.0"
 esperar_url http://127.0.0.1:8001/health 180
 paso "curl -s http://127.0.0.1:8001/health"
 paso "curl -s http://127.0.0.1:8001/info"

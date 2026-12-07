@@ -8,7 +8,7 @@ flowchart LR
         G["credito/datos.py<br/>generador con semilla 42"] --> E["credito/entrenar.py<br/>8 runs"]
         E -->|"runs, métricas, modelo"| ML["mlflow server<br/>SQLite + artefactos por proxy<br/>mlflow-store/"]
     end
-    ML -->|"COPY mlflow-store/"| IM["imagen credito-mlflow:1.1.0"]
+    ML -->|"COPY mlflow-store/"| IM["imagen credito-mlflow:1.2.0"]
     subgraph k8s["Kubernetes (Docker Desktop) · namespace credito-mlops"]
         MS["Deployment mlflow (1)<br/>Service ClusterIP :5000"]
         A1["pod credito-api"]
@@ -19,7 +19,7 @@ flowchart LR
         A1 & A2 & A3 -->|"models:/credito-riesgo@produccion"| MS
     end
     IM --> MS
-    IA["imagen credito-api:1.1.0<br/>FastAPI + UI"] --> A1 & A2 & A3
+    IA["imagen credito-api:1.2.0<br/>FastAPI + UI"] --> A1 & A2 & A3
     U["Navegador / curl"] -->|"/, /info, /predict"| SVC
 ```
 
@@ -28,7 +28,8 @@ Al arrancar, cada pod de la API resuelve el alias `produccion` contra el servido
 **El almacén de MLflow del clúster es una instantánea.** La imagen `credito-mlflow` copia `mlflow-store/` en el momento del build y el pod no tiene volumen persistente. Por eso:
 
 - lo que se cambie en el MLflow local después del build no llega al clúster hasta reconstruir y redesplegar la imagen;
-- lo que se cambie dentro del clúster se pierde si se reinicia el pod de MLflow.
+- lo que se cambie dentro del clúster se pierde si se reinicia el pod de MLflow;
+- si se movió el alias en el clúster y después se reinicia MLflow, los pods de la API que ya corrían siguen con la versión movida, pero uno nuevo (autorreparación o escalado) carga la del alias original: el Service quedaría sirviendo dos versiones a la vez. `scripts/rollback_demo.sh` verifica en cada fase que todas las réplicas sirvan una sola versión.
 
 Para el alcance del proyecto (una versión desplegada, demostración local) es suficiente. En producción, el almacén iría en una base de datos y un bucket externos, o al menos en un PersistentVolumeClaim.
 
@@ -40,6 +41,7 @@ Para el alcance del proyecto (una versión desplegada, demostración local) es s
 | Versión desplegada | **2**, alias `produccion` |
 | Run de origen | `784a681b3e4947049aa038fae7a8f86a` en el experimento `credito-riesgo` |
 | Configuración | `gradient_boosting_n_estimators=150_learning_rate=0.1_max_depth=2` |
+| Código de entrenamiento | `credito/entrenar.py` y `credito/datos.py` del commit `9140330`, sin cambios hasta la entrega. Los runs se crearon antes del primer commit, por eso no tienen el tag `mlflow.source.git.commit`. |
 | Métricas en test (30 %) | ROC AUC 0,9025 · F1 0,7371 · accuracy 0,844 |
 | Versión de referencia | 1, alias `baseline`, run `8b721a03a90c463eb10b1aebce5a5f03` (regresión logística, C = 0,1, ROC AUC 0,8774) |
 | Referencia que usa el servicio | `models:/credito-riesgo@produccion` (variables `MODELO_NOMBRE` y `MODELO_ALIAS` en `k8s/20-api.yaml`) |
@@ -52,12 +54,12 @@ Para el alcance del proyecto (una versión desplegada, demostración local) es s
 
 | # | Decisión | Alternativas descartadas | Por qué |
 |---|---|---|---|
-| D1 | **Datos sintéticos** con generador de semilla fija | Dataset público (German Credit, Give Me Some Credit) | La consigna admite generar la deriva si se justifica. Con la regla de la etiqueta explícita se pueden inyectar data drift y concept drift controlados, y cada lote es reproducible. Son 5.000 registros y 7 variables de entrada: 4 continuas, 1 discreta y 2 categóricas. |
+| D1 | **Datos sintéticos** con generador de semilla fija | Dataset público (German Credit, Give Me Some Credit) | La consigna recomienda un dataset público y admite uno simple si el equipo genera artificialmente los escenarios de deriva. Este proyecto se aparta de esa recomendación y usa datos completamente sintéticos: con la regla de la etiqueta explícita se pueden inyectar data drift y concept drift controlados, y cada lote es reproducible. Son 5.000 registros y 7 variables de entrada: 4 continuas, 1 discreta y 2 categóricas. |
 | D2 | **Métrica principal: ROC AUC** | Accuracy | La mora ronda el 32 %. AUC no depende del umbral de decisión y es la métrica habitual para ordenar riesgo. F1 se registra como métrica secundaria. |
-| D3 | **Elegir por AUC entre 8 configuraciones** de 3 familias | Un solo algoritmo con grid | Comparar familias muestra en la vista de comparación de MLflow por qué gana gradient boosting: 0,9025 contra 0,894 del mejor random forest y 0,877 de la logística. La logística queda registrada como `baseline`, la versión de vuelta atrás. **Limitación y control:** la elección se hizo sobre el mismo test con el que se informa la métrica, así que 0,9025 es algo optimista. La diferencia con el segundo (0,8997) es menor que el error estándar del AUC. Por eso se repitió la comparación con validación cruzada de 5 particiones sobre el train, en el experimento `credito-seleccion-cv` (`evidencias/06-seleccion-cv.txt`). La misma configuración gana (0,8988 ± 0,0135); la segunda queda dentro de un error estándar y es más compleja, así que la elección se sostiene. |
+| D3 | **Elegir por AUC entre 8 configuraciones** de 3 familias | Un solo algoritmo con grid | Comparar familias muestra en la vista de comparación de MLflow por qué gana gradient boosting: 0,9025 contra 0,894 del mejor random forest y 0,877 de la logística. La logística queda registrada como `baseline`, la versión de vuelta atrás. **Limitación y control:** la elección se hizo sobre el mismo test con el que se informa la métrica, así que 0,9025 es algo optimista. La diferencia con el segundo (0,8997) no es significativa: con bootstrap pareado sobre las mismas 1.500 filas de test es 0,0028, con un IC95 de −0,0005 a 0,0061, que incluye el 0. Por eso se repitió la comparación con validación cruzada de 5 particiones sobre el train, en el experimento `credito-seleccion-cv` (`evidencias/06-seleccion-cv.txt`). La misma configuración gana: AUC medio 0,8988, con desvío entre particiones de 0,0135 y error estándar de la media de ≈ 0,006. La segunda (0,8957) queda dentro de un error estándar y es más compleja, así que la elección se sostiene. El error estándar con `desvío/√5` subestima algo, porque las particiones comparten datos de entrenamiento; para la regla de un error estándar alcanza. |
 | D4 | **Servidor de MLflow propio dentro del clúster**, imagen con el almacén copiado | Montar el modelo como archivo; registry externo | La consigna pide que el servicio consuma el registro por referencia y no una ruta suelta. Con `--serve-artifacts` las URI son `mlflow-artifacts:`, válidas tanto en local como en el clúster. |
 | D5 | **Alias** en lugar de stages | Stages `Production` y `Staging` | MLflow 3 deprecó los stages. El alias permite promover una versión moviendo un puntero en el registro que usa el clúster, sin reconstruir la imagen de la API; después se reinician los pods. El procedimiento está en la sección 7. |
-| D6 | **3 réplicas, `maxUnavailable: 0`, readinessProbe, startupProbe y livenessProbe sobre `/health`** | Sin sondas; liveness con retardo fijo | Un pod sin modelo cargado no recibe tráfico, y una actualización nunca baja de 3 réplicas listas. La startupProbe da hasta 90 s para cargar el modelo antes de que cuente la liveness. MLflow también tiene liveness. Durante la autorreparación hubo 0 respuestas distintas de 200, tanto en 133 consultas a `/health` como en 133 inferencias `POST /predict`. |
+| D6 | **3 réplicas, `maxUnavailable: 0`, readinessProbe, startupProbe y livenessProbe sobre `/health`** | Sin sondas; liveness con retardo fijo | Un pod sin modelo cargado no recibe tráfico, y una actualización nunca baja de 3 réplicas listas. La startupProbe da hasta 90 s para cargar el modelo antes de que cuente la liveness. MLflow también tiene liveness. Durante la autorreparación no hubo respuestas distintas de 200 ni en `/health` ni en `POST /predict` (`evidencias/03-k8s-demostraciones.txt`). Al terminar, cada pod de la API espera 5 s (`preStop`) para que el Service deje de enviarle pedidos antes de cerrarse; el rollback mide los códigos durante cada reinicio escalonado (`evidencias/08-rollback-alias.txt`). |
 | D7 | **Service LoadBalancer en el puerto 8095** | NodePort; Ingress | Docker Desktop expone el LoadBalancer en `localhost`, así que la UI y las pruebas del anfitrión pasan por el Service real. |
 | D8 | **Imágenes cargadas en el nodo con `ctr images import`** | Registry local | El Kubernetes de Docker Desktop corre como clúster kind y no ve las imágenes locales de Docker. Importarlas evita montar un registry. |
 | D9 | **Base `python:3.12.16-slim` fijada por digest, lock completo para Linux y usuario no root** | `latest`; `pip install mlflow` sin versión | Reproducibilidad: misma base y mismas 288 líneas de dependencias en cada build, con `mlflow==3.18.0` fijado. |
@@ -71,13 +73,13 @@ Para el alcance del proyecto (una versión desplegada, demostración local) es s
 | Tipo de variable | Variables | Prueba | Umbral | Por qué |
 |---|---|---|---|---|
 | Continua | ingreso_mensual, deuda_actual, antiguedad_laboral, monto_solicitado | Kolmogorov-Smirnov de dos muestras | p < 0,05 / 4 = **0,0125** | No supone una distribución y compara la forma completa, no solo la media. Las cuatro son asimétricas (gamma o exponencial). La corrección de Bonferroni mantiene en 5 % la probabilidad de una falsa alarma entre las cuatro pruebas. |
-| Discreta o categórica | plazo_meses (7 valores), tipo_empleo, proposito | PSI | PSI > **0,10** | KS no es válido con tantos valores repetidos. El PSI mide cuánto se movió cada categoría. 0,10 es el límite habitual en riesgo crediticio entre "estable" y "cambio moderado", y 0,25 marca un cambio importante (Siddiqi, 2006). El PSI es un índice, no una prueba de hipótesis: su umbral se validó con la calibración de abajo. El p-valor de chi-cuadrado se informa aparte (`chi2_p_informativo`) como dato, sin corrección por comparaciones múltiples, y no decide la alerta. |
+| Discreta o categórica | plazo_meses (7 valores), tipo_empleo, proposito | PSI | PSI > **0,10** | KS no es válido con tantos valores repetidos. El PSI mide cuánto se movió cada categoría. 0,10 es el límite habitual en riesgo crediticio entre "estable" y "cambio moderado", y 0,25 marca un cambio importante (Siddiqi, 2006). El PSI es un índice, no una prueba de hipótesis: con la calibración de abajo se validó su **tasa de falsas alarmas**, no su potencia. Con lotes de 500 solo detecta cambios grandes: duplicar la proporción de informales (12 → 24 %) da rojo en ~45 % de los lotes, y 12 → 18 % casi nunca. Un revisor par midió que decidir las discretas con chi-cuadrado y Bonferroni sobre las 7 pruebas (p < 0,05/7) detectaría 12 → 18 % en ~67 % de los lotes con ~4 % de falsas alarmas por lote; queda como mejora declarada en la sección 7. El p-valor de chi-cuadrado se informa aparte (`chi2_p_informativo`) como dato, sin corrección por comparaciones múltiples, y no decide la alerta. |
 
 **De dónde salen los números y cómo se comprobaron.** `python -m credito.drift --calibrar` simula 200 lotes del mismo origen y 200 derivados:
 
-- **Falsas alarmas:** 3,5 % de los lotes del mismo origen da rojo, por debajo del 5 % buscado.
-- **Detección:** el 100 % de los lotes derivados da rojo.
-- **Margen del PSI:** el percentil 99 del PSI en lotes sanos es 0,038 (plazo), 0,019 (empleo) y 0,026 (propósito). El umbral de 0,10 está lejos del ruido normal.
+- **Falsas alarmas:** 3,5 % de los lotes del mismo origen da rojo, por debajo del 5 % buscado. Con 200 lotes es una estimación gruesa: una simulación de 1.000 lotes de un revisor par dio 5,2 %, en el límite del objetivo.
+- **Detección:** el 100 % de los lotes derivados da rojo. El escenario es grande (recesión, abajo); la potencia ante cambios chicos se discute en la tabla.
+- **Margen del PSI:** el percentil 99 del PSI en lotes sanos es 0,038 (plazo), 0,019 (empleo) y 0,026 (propósito). El umbral de 0,10 está lejos del ruido normal, y por eso mismo es poco sensible.
 
 **Escenario inyectado (recesión):** ingresos × 0,75, montos × 1,30 y el empleo informal sube del 12 al 30 %. Resultado sobre el lote derivado (`evidencias/04-data-drift.txt`):
 
@@ -94,7 +96,7 @@ Para el alcance del proyecto (una versión desplegada, demostración local) es s
   - verde con el lote del mismo origen, y rojo con el derivado exactamente en las 3 variables tocadas;
   - que leer el CSV con otros tipos no genere falsas alarmas;
   - que un lote sin una variable falle con un mensaje claro.
-- `python -m credito.drift --lote <csv>` devuelve código 1 si el estado es rojo, así que sirve como paso de un pipeline. La suite completa está en `evidencias/07-pruebas-automatizadas.txt`: 18 pruebas que pasan.
+- `python -m credito.drift --lote <csv>` devuelve código 1 si el estado es rojo, así que sirve como paso de un pipeline. La suite completa está en `evidencias/07-pruebas-automatizadas.txt`: 20 pruebas que pasan.
 
 ## 5. Concept drift y criterio de reentrenamiento
 
@@ -119,8 +121,8 @@ La tasa de mora se mantuvo cerca del 32 % a propósito: cambia la relación entr
 **Criterio de reentrenamiento:** se dispara la alarma cuando el AUC del lote cae por debajo de `media_base − 3·σ_base` durante **3 lotes consecutivos**.
 
 - `media_base` y `σ_base` salen de 50 lotes del mismo origen: 0,8927 y 0,0171. El umbral queda en **0,8414**.
-- Con 3σ, y si el AUC por lote fuera normal, un lote sano caería debajo con una probabilidad cercana al 0,1 %. Exigir 3 lotes seguidos evita reaccionar a una semana ruidosa.
-- Como esa cuenta supone normalidad e independencia, la tasa de falsas alarmas del criterio completo también se midió de forma empírica. Se corrieron 100 series sanas de 24 lotes (sin cambio de concepto) y la alarma saltó en **0 de 100**.
+- Con 3σ, si el AUC por lote fuera normal, un lote sano caería debajo con una probabilidad cercana al 0,1 %. Pero el AUC por lote tiene cola izquierda: sobre 1.000 lotes sanos, un revisor par midió ~0,5 % debajo del umbral. Por eso se exigen 3 lotes seguidos, que evita reaccionar a una semana ruidosa.
+- Como esa cuenta supone normalidad e independencia, la tasa de falsas alarmas del criterio completo también se midió de forma empírica. Se corrieron 100 series sanas de 24 lotes (sin cambio de concepto) y la alarma saltó en **0 de 100** (cota superior al 95 %: 3 % por serie).
 
 **Resultado:**
 - los lotes 1 a 10 quedan sobre el umbral, incluidos 9 y 10, ya en transición;
@@ -128,12 +130,12 @@ La tasa de mora se mantuvo cerca del 32 % a propósito: cambia la relación entr
 - la alarma salta en el **lote 13** (AUC 0,686, F1 0,453): 4 lotes después del inicio de la transición (lote 9) y 2 después del primer lote bajo el umbral;
 - con la regla nueva el AUC queda entre 0,42 y 0,53, nivel de azar.
 
-La corrida se registra en MLflow (experimento `credito-monitoreo`, run `concept-drift-24-lotes`), con la métrica por lote y la gráfica como artefacto. `python -m credito.concepto` sale con código 1 cuando se dispara la alarma, así que también sirve como paso de un pipeline.
+La corrida se registra en MLflow (experimento `credito-monitoreo`, run `concept-drift-24-lotes`, id `c99626fe40194b73b62b61e50c38b429`; hay otro run anterior con el mismo nombre, de una primera corrida, que no es el que cita la evidencia), con la métrica por lote y la gráfica como artefacto. `python -m credito.concepto` sale con código 1 cuando se dispara la alarma, así que también sirve como paso de un pipeline.
 
 **Automatización** (`tests/test_concept_drift.py`, sin MLflow):
 
 - el criterio se prueba con series sintéticas: bajones aislados o dos lotes seguidos no disparan la alarma, y tres sí;
-- una prueba de punta a punta entrena el modelo en el momento. Pasa sin alarma con la regla original y la dispara cuando la regla cambia.
+- una prueba de punta a punta entrena el modelo en el momento, calibra el umbral con una serie sana y verifica en **otra** serie sana independiente que no haya alarma (si se verificara sobre la misma serie, el verde no podría fallar); después la dispara cuando la regla cambia.
 
 **Señales sin etiqueta.** Las dos señales que no necesitan etiqueta no ven este cambio, que es lo esperable en concept drift puro:
 
@@ -171,18 +173,20 @@ kubectl -n credito-mlops rollout restart deploy/credito-api
 curl -s localhost:8095/info      # version 1, run 8b721a03…
 ```
 
-`scripts/rollback_demo.sh` lo ejecuta de punta a punta, de v2 a v1 y de vuelta a v2 (`evidencias/08-rollback-alias.txt`): las 9 consultas posteriores a cada cambio respondieron con la versión y el run esperados. El rolling update cambia los pods de a uno, sin bajar de 3 réplicas listas. Como el almacén del clúster es una instantánea (sección 1), el cambio de alias se pierde si se reinicia el pod de MLflow. Para que quede fijo, se mueve el alias en el almacén local y se reconstruye y redespliega la imagen de MLflow.
+`scripts/rollback_demo.sh` lo ejecuta de punta a punta, de v2 a v1 y de vuelta a v2 (`evidencias/08-rollback-alias.txt`). En cada fase, 30 consultas a `/info` verifican que todas las réplicas sirvan una sola versión, y durante cada reinicio escalonado se mandan inferencias continuas y se cuentan las respuestas distintas de 200. Como el almacén del clúster es una instantánea (sección 1), el cambio de alias se pierde si se reinicia el pod de MLflow. Para que quede fijo, se mueve el alias en el almacén local y se reconstruye y redespliega la imagen de MLflow.
 
 **Si MLflow se cae:**
 
 - Los pods de la API que ya están corriendo siguen sirviendo, porque tienen el modelo en memoria.
 - Un pod nuevo (por autorreparación, escalado o rollout) reintenta la carga 30 veces cada 2 s. Si MLflow no vuelve, el proceso termina con error y Kubernetes lo reinicia con espera creciente (CrashLoopBackOff) hasta que el registro responda. Mientras tanto, ese pod no recibe tráfico.
 - MLflow tiene livenessProbe: si se cuelga, Kubernetes lo reinicia.
+- Está demostrado en `scripts/caida_mlflow.sh` (`evidencias/09-caida-mlflow.txt`): con MLflow en 0 réplicas, 40 de 40 inferencias respondieron 200; el pod nuevo quedó `0/1` y fuera de los endpoints del Service; al volver MLflow se recuperó sin reiniciarse. En esa corrida el primer intento de carga todavía estaba esperando, porque el cliente de MLflow también reintenta internamente cada pedido HTTP: el límite de 60 s es un mínimo, no un máximo.
 - El punto único de falla es aceptable para una réplica de demostración. En producción, el registro tendría alta disponibilidad, o la imagen de la API incluiría una copia del modelo como respaldo.
 
 **Seguridad:**
 
-- La API valida la entrada con pydantic: tipos, cotas superiores e inferiores, categorías cerradas y sin infinitos ni NaN.
+- La API valida la entrada con pydantic: tipos, cotas superiores e inferiores, categorías cerradas, plazos limitados a los que existen en el entrenamiento, todos los campos obligatorios, ningún campo desconocido y sin infinitos ni NaN.
+  - Un campo mal escrito (`tipo_emplo`) devuelve 422. En la versión 1.1.0 caía en silencio al valor por defecto y podía cambiar la decisión.
   - Una entrada fuera de rango devuelve 422 y nunca 500 (`tests/test_api.py`, `evidencias/02-docker-contenedor.txt`).
   - El error 422 no repite el valor recibido.
 - Los dos contenedores corren con un usuario no root (uid 10001). El servidor de MLflow además restringe `--allowed-hosts`.
@@ -192,6 +196,10 @@ curl -s localhost:8095/info      # version 1, run 8b721a03…
 
 - Las imágenes pesan unos 1,3 GB porque la API instala el mismo lock que el servidor de MLflow; un lock propio con `mlflow-skinny` la achicaría.
 - Faltan `securityContext` explícitos en los Deployments (`runAsNonRoot`, `allowPrivilegeEscalation: false`).
+- El servidor de MLflow del clúster no tiene autenticación ni NetworkPolicy: cualquiera con acceso al namespace puede mover el alias. Es ClusterIP, sin exposición externa.
+- El almacén del clúster no tiene PersistentVolumeClaim (sección 1).
+- Las imágenes usan un tag de versión sin fijar el digest en los manifiestos; si se reconstruye con el mismo tag, `kubectl apply` no las cambia. Por eso cada cambio sube la versión (1.2.0).
+- Data drift de las discretas: pasar a chi-cuadrado con Bonferroni sobre las 7 pruebas para ganar sensibilidad ante cambios chicos (sección 4).
 - El despliegue se probó en el Kubernetes de Docker Desktop. En kind, minikube o k3d cambia el paso de carga de imágenes (ver README).
 - El entorno local (`requirements-dev.txt`) fija las dependencias directas, no las transitivas; las imágenes sí usan el lock completo. Las métricas se reprodujeron igual desde un clon limpio.
 - `entrenar.py` registra las versiones con `runs:/<run>/modelo`, y MLflow 3 emite un aviso porque el modelo vive como "logged model". El run queda enlazado igual a cada versión; usar `model_info.model_uri` evitaría el aviso.

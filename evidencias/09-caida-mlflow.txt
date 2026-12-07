@@ -1,0 +1,67 @@
+
+=================== 0) ESTADO INICIAL ===================
+$ kubectl -n credito-mlops get pods
+NAME                           READY   STATUS    RESTARTS   AGE
+credito-api-79bc47697f-66xck   1/1     Running   0          24s
+credito-api-79bc47697f-9jjrz   1/1     Running   0          18s
+credito-api-79bc47697f-r4trw   1/1     Running   0          29s
+mlflow-6c5bd4744-7rcnm         1/1     Running   0          3m6s
+
+$ curl -s http://localhost:8095/info
+{"modelo":"credito-riesgo","alias":"produccion","uri":"models:/credito-riesgo@produccion","uri_cargada":"models:/credito-riesgo/2","version":2,"run_id":"784a681b3e4947049aa038fae7a8f86a","tracking_uri":"http://mlflow:5000","pod":"credito-api-79bc47697f-9jjrz"}
+
+=================== 1) SE CAE MLFLOW (0 réplicas) ===================
+$ kubectl -n credito-mlops scale deploy/mlflow --replicas=0
+deployment.apps/mlflow scaled
+
+$ kubectl -n credito-mlops get pods
+NAME                           READY   STATUS    RESTARTS   AGE
+credito-api-79bc47697f-66xck   1/1     Running   0          26s
+credito-api-79bc47697f-9jjrz   1/1     Running   0          20s
+credito-api-79bc47697f-r4trw   1/1     Running   0          31s
+
+
+=================== 2) LAS RÉPLICAS QUE YA TIENEN EL MODELO EN MEMORIA SIGUEN SIRVIENDO ===================
+# 20 POST /predict (código HTTP: cantidad):
+     20 200
+
+=================== 3) UN POD NUEVO NO PUEDE CARGAR EL MODELO Y QUEDA FUERA DEL SERVICE ===================
+$ kubectl -n credito-mlops delete pod credito-api-79bc47697f-66xck --wait=false
+pod "credito-api-79bc47697f-66xck" deleted from credito-mlops namespace
+
+$ kubectl -n credito-mlops get pods -l app=credito-api
+NAME                           READY   STATUS    RESTARTS   AGE
+credito-api-79bc47697f-9jjrz   1/1     Running   0          51s
+credito-api-79bc47697f-r4trw   1/1     Running   0          62s
+credito-api-79bc47697f-vk4lq   0/1     Running   0          26s
+
+$ kubectl -n credito-mlops logs credito-api-79bc47697f-vk4lq --tail=4
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+
+$ kubectl -n credito-mlops get endpoints credito-api
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+NAME          ENDPOINTS                           AGE
+credito-api   10.244.0.20:8000,10.244.0.22:8000   14h
+
+# 20 POST /predict (código HTTP: cantidad):
+     20 200
+
+=================== 4) VUELVE MLFLOW Y EL POD NUEVO SE RECUPERA ===================
+$ kubectl -n credito-mlops scale deploy/mlflow --replicas=1
+deployment.apps/mlflow scaled
+
+Waiting for deployment "mlflow" rollout to finish: 0 of 1 updated replicas are available...
+deployment "mlflow" successfully rolled out
+Waiting for deployment "credito-api" rollout to finish: 2 of 3 updated replicas are available...
+deployment "credito-api" successfully rolled out
+$ kubectl -n credito-mlops get pods
+NAME                           READY   STATUS    RESTARTS   AGE
+credito-api-79bc47697f-9jjrz   1/1     Running   0          96s
+credito-api-79bc47697f-r4trw   1/1     Running   0          107s
+credito-api-79bc47697f-vk4lq   1/1     Running   0          71s
+mlflow-6c5bd4744-2tjwc         1/1     Running   0          40s
+
+$ for i in $(seq 1 15); do curl -s http://localhost:8095/info | grep -o '"version":[0-9]*'; done | sort | uniq -c
+     15 "version":2
+

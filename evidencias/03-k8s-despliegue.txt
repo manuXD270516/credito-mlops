@@ -1,6 +1,6 @@
 $ bash scripts/desplegar_k8s.sh
-Cargando credito-mlflow:1.1.0 en el nodo desktop-control-plane
-Cargando credito-api:1.1.0 en el nodo desktop-control-plane
+Cargando credito-mlflow:1.2.0 en el nodo desktop-control-plane
+Cargando credito-api:1.2.0 en el nodo desktop-control-plane
 namespace/credito-mlops unchanged
 deployment.apps/mlflow configured
 service/mlflow unchanged
@@ -9,6 +9,9 @@ service/credito-api unchanged
 Waiting for deployment "mlflow" rollout to finish: 1 old replicas are pending termination...
 Waiting for deployment "mlflow" rollout to finish: 1 old replicas are pending termination...
 deployment "mlflow" successfully rolled out
+Waiting for deployment "credito-api" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "credito-api" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "credito-api" rollout to finish: 1 out of 3 new replicas have been updated...
 Waiting for deployment "credito-api" rollout to finish: 2 out of 3 new replicas have been updated...
 Waiting for deployment "credito-api" rollout to finish: 2 out of 3 new replicas have been updated...
 Waiting for deployment "credito-api" rollout to finish: 2 out of 3 new replicas have been updated...
@@ -18,50 +21,38 @@ Waiting for deployment "credito-api" rollout to finish: 1 old replicas are pendi
 Waiting for deployment "credito-api" rollout to finish: 1 old replicas are pending termination...
 deployment "credito-api" successfully rolled out
 NAME                          READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                 SELECTOR
-deployment.apps/credito-api   3/3     3            3           21m   api          credito-api:1.1.0      app=credito-api
-deployment.apps/mlflow        1/1     1            1           21m   mlflow       credito-mlflow:1.1.0   app=mlflow
+deployment.apps/credito-api   3/3     3            3           14h   api          credito-api:1.2.0      app=credito-api
+deployment.apps/mlflow        1/1     1            1           14h   mlflow       credito-mlflow:1.2.0   app=mlflow
 
 NAME                  TYPE           CLUSTER-IP      EXTERNAL-IP   PORT(S)          AGE   SELECTOR
-service/credito-api   LoadBalancer   10.96.243.212   172.18.0.5    8095:32365/TCP   21m   app=credito-api
-service/mlflow        ClusterIP      10.96.31.189    <none>        5000/TCP         21m   app=mlflow
+service/credito-api   LoadBalancer   10.96.243.212   172.18.0.4    8095:32365/TCP   14h   app=credito-api
+service/mlflow        ClusterIP      10.96.31.189    <none>        5000/TCP         14h   app=mlflow
 
-NAME                               READY   STATUS        RESTARTS   AGE   IP             NODE                    NOMINATED NODE   READINESS GATES
-pod/credito-api-64c585c5bb-x7kdt   1/1     Terminating   0          21m   10.244.0.251   desktop-control-plane   <none>           <none>
-pod/credito-api-7ccf8f6bbc-25qd7   1/1     Running       0          6s    10.244.0.11    desktop-control-plane   <none>           <none>
-pod/credito-api-7ccf8f6bbc-hc78b   1/1     Running       0          12s   10.244.0.10    desktop-control-plane   <none>           <none>
-pod/credito-api-7ccf8f6bbc-lxk9q   1/1     Running       0          22s   10.244.0.9     desktop-control-plane   <none>           <none>
-pod/mlflow-56f6bd65df-nzg2w        1/1     Running       0          22s   10.244.0.8     desktop-control-plane   <none>           <none>
-
-$ kubectl -n credito-mlops get deploy,svc,pods -o wide
-NAME                          READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                 SELECTOR
-deployment.apps/credito-api   3/3     3            3           21m   api          credito-api:1.1.0      app=credito-api
-deployment.apps/mlflow        1/1     1            1           21m   mlflow       credito-mlflow:1.1.0   app=mlflow
-
-NAME                  TYPE           CLUSTER-IP      EXTERNAL-IP   PORT(S)          AGE   SELECTOR
-service/credito-api   LoadBalancer   10.96.243.212   172.18.0.5    8095:32365/TCP   21m   app=credito-api
-service/mlflow        ClusterIP      10.96.31.189    <none>        5000/TCP         21m   app=mlflow
-
-NAME                               READY   STATUS        RESTARTS   AGE   IP             NODE                    NOMINATED NODE   READINESS GATES
-pod/credito-api-64c585c5bb-x7kdt   1/1     Terminating   0          21m   10.244.0.251   desktop-control-plane   <none>           <none>
-pod/credito-api-7ccf8f6bbc-25qd7   1/1     Running       0          6s    10.244.0.11    desktop-control-plane   <none>           <none>
-pod/credito-api-7ccf8f6bbc-hc78b   1/1     Running       0          12s   10.244.0.10    desktop-control-plane   <none>           <none>
-pod/credito-api-7ccf8f6bbc-lxk9q   1/1     Running       0          22s   10.244.0.9     desktop-control-plane   <none>           <none>
-pod/mlflow-56f6bd65df-nzg2w        1/1     Running       0          22s   10.244.0.8     desktop-control-plane   <none>           <none>
+NAME                               READY   STATUS        RESTARTS      AGE   IP            NODE                    NOMINATED NODE   READINESS GATES
+pod/credito-api-54844954b5-p62n9   1/1     Terminating   2 (26m ago)   14h   10.244.0.8    desktop-control-plane   <none>           <none>
+pod/credito-api-bff8f9f45-57z6s    1/1     Running       0             29s   10.244.0.9    desktop-control-plane   <none>           <none>
+pod/credito-api-bff8f9f45-cdscl    1/1     Running       0             8s    10.244.0.12   desktop-control-plane   <none>           <none>
+pod/credito-api-bff8f9f45-dbbm5    1/1     Running       0             14s   10.244.0.11   desktop-control-plane   <none>           <none>
+pod/mlflow-6c5bd4744-7rcnm         1/1     Running       0             29s   10.244.0.10   desktop-control-plane   <none>           <none>
 
 $ kubectl -n credito-mlops get deploy -o custom-columns=NOMBRE:.metadata.name,IMAGEN:.spec.template.spec.containers[0].image,REPLICAS:.status.readyReplicas
 NOMBRE        IMAGEN                 REPLICAS
-credito-api   credito-api:1.1.0      3
-mlflow        credito-mlflow:1.1.0   1
+credito-api   credito-api:1.2.0      3
+mlflow        credito-mlflow:1.2.0   1
 
 $ curl -s http://localhost:8095/info
+{"modelo":"credito-riesgo","alias":"produccion","uri":"models:/credito-riesgo@produccion","uri_cargada":"models:/credito-riesgo/2","version":2,"run_id":"784a681b3e4947049aa038fae7a8f86a","tracking_uri":"http://mlflow:5000","pod":"credito-api-bff8f9f45-cdscl"}
+# campo mal escrito (tipo_emplo): 1.1.0 respondía 200 con el default; 1.2.0 responde 422
+$ curl -s -w ' HTTP %{http_code}\n' -X POST http://localhost:8095/predict -H 'Content-Type: application/json' -d '{"ingreso_mensual":1600,"deuda_actual":2500,"antiguedad_laboral":1,"monto_solicitado":8000,"plazo_meses":24,"tipo_emplo":"informal","proposito":"consumo"}'
+{"detail":[{"campo":"body.tipo_empleo","error":"Field required"},{"campo":"body.tipo_emplo","error":"Extra inputs are not permitted"}]} HTTP 422
 
-# (sin respuesta: la consulta coincidió con la terminación del último pod 1.0.0 del rolling update; se repite tras 5 s)
-$ curl -s http://localhost:8095/info
-{"modelo":"credito-riesgo","alias":"produccion","uri":"models:/credito-riesgo@produccion","uri_cargada":"models:/credito-riesgo/2","version":2,"run_id":"784a681b3e4947049aa038fae7a8f86a","tracking_uri":"http://mlflow:5000","pod":"credito-api-7ccf8f6bbc-lxk9q"}
+$ curl -s -w ' HTTP %{http_code}\n' -X POST http://localhost:8095/predict -H 'Content-Type: application/json' -d '{"ingreso_mensual":1600,"deuda_actual":2500,"antiguedad_laboral":1,"monto_solicitado":8000,"plazo_meses":24,"tipo_empleo":"informal","proposito":"consumo"}'
+{"probabilidad_mora":0.7583,"prediccion":1,"decision":"rechazar","modelo_version":2,"run_id":"784a681b3e4947049aa038fae7a8f86a","pod":"credito-api-bff8f9f45-dbbm5"} HTTP 200
 
 $ kubectl -n credito-mlops get pods
-NAME                           READY   STATUS    RESTARTS   AGE
-credito-api-7ccf8f6bbc-25qd7   1/1     Running   0          26s
-credito-api-7ccf8f6bbc-hc78b   1/1     Running   0          32s
-credito-api-7ccf8f6bbc-lxk9q   1/1     Running   0          42s
-mlflow-56f6bd65df-nzg2w        1/1     Running   0          42s
+NAME                          READY   STATUS    RESTARTS   AGE
+credito-api-bff8f9f45-57z6s   1/1     Running   0          40s
+credito-api-bff8f9f45-cdscl   1/1     Running   0          19s
+credito-api-bff8f9f45-dbbm5   1/1     Running   0          25s
+mlflow-6c5bd4744-7rcnm        1/1     Running   0          40s
+
