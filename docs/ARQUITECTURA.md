@@ -200,6 +200,8 @@ curl -s localhost:8095/info      # version 1, run 8b721a03…
 - El servidor de MLflow del clúster no tiene autenticación ni NetworkPolicy: cualquiera con acceso al namespace puede mover el alias. Es ClusterIP, sin exposición externa.
 - El almacén del clúster no tiene PersistentVolumeClaim (sección 1).
 - Las imágenes usan un tag de versión sin fijar el digest en los manifiestos; si se reconstruye con el mismo tag, `kubectl apply` no las cambia. Por eso cada cambio sube la versión (1.2.0).
+- `scripts/mlflow_local.sh` usa el puerto 5000 fijo; para levantar un segundo servidor hay que llamar a `mlflow server` con otro `--port`.
+- Las capturas de MLflow y el almacén publicado muestran la ruta local del autor (`mlflow.source.name`) y su nombre de usuario; no hay secretos.
 - Data drift de las discretas: pasar a chi-cuadrado con Bonferroni sobre las 7 pruebas para ganar sensibilidad ante cambios chicos (sección 4).
 - El despliegue se probó en el Kubernetes de Docker Desktop. En kind, minikube o k3d cambia el paso de carga de imágenes (ver README).
 - El entorno local (`requirements-dev.txt`) fija las dependencias directas, no las transitivas; las imágenes sí usan el lock completo. Las métricas se reprodujeron igual desde un clon limpio.
