@@ -49,7 +49,7 @@ cd credito-mlops
 uv venv --python 3.12 .venv
 source .venv/Scripts/activate      # en Linux o macOS: source .venv/bin/activate
 uv pip install -r requirements-dev.txt
-python -m pytest -q                # 17 pruebas: API, data drift y concept drift (no necesitan MLflow)
+python -m pytest -q                # 18 pruebas: API, data drift y concept drift (no necesitan MLflow)
 ```
 
 ### 2. Fase 1: entrenamiento con MLflow
@@ -140,7 +140,7 @@ powershell -File scripts/detener_mlflow_local.ps1   # en Linux: detener el proce
 | `evidencias/04-data-drift.txt` | Prueba verde y roja, detalle por variable y calibración de umbrales |
 | `evidencias/05-concept-drift.{txt,json,png}` | Métricas por lote, alarma de reentrenamiento, gráfica temporal y falsas alarmas en 100 series sanas |
 | `evidencias/06-seleccion-cv.txt` | Validación cruzada de las 8 configuraciones sobre el train |
-| `evidencias/07-pruebas-automatizadas.txt` | Suite de pytest: 17 pruebas que pasan |
+| `evidencias/07-pruebas-automatizadas.txt` | Suite de pytest: 18 pruebas que pasan |
 | `evidencias/08-rollback-alias.txt` | Rollback por alias en el clúster: de v2 a v1 y de vuelta a v2 |
 
 ## Documentación

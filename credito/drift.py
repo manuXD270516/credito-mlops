@@ -66,7 +66,10 @@ def normalizar_lote(ref: pd.DataFrame, lote: pd.DataFrame) -> pd.DataFrame:
     for v in CONTINUAS + DISCRETAS:
         try:
             if pd.api.types.is_integer_dtype(ref[v]):
-                lote[v] = pd.to_numeric(lote[v], errors="raise").round().astype(ref[v].dtype)
+                valores = pd.to_numeric(lote[v], errors="raise")
+                if not (valores == valores.round()).all():
+                    raise ValueError("hay valores no enteros")  # 24.7 no se redondea en silencio
+                lote[v] = valores.astype(ref[v].dtype)
             elif pd.api.types.is_numeric_dtype(ref[v]):
                 lote[v] = pd.to_numeric(lote[v], errors="raise").astype(float)
             else:

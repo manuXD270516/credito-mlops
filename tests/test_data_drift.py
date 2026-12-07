@@ -54,6 +54,14 @@ def test_tipos_del_csv_no_generan_falsas_alarmas(ref):
     assert evaluar_lote(ref, lote)["estado"] == "verde"
 
 
+def test_entero_no_exacto_se_rechaza(ref):
+    lote = pd.read_csv(DATOS / "lote_mismo_origen.csv")
+    lote["plazo_meses"] = lote["plazo_meses"].astype(float)
+    lote.loc[0, "plazo_meses"] = 24.7
+    with pytest.raises(ValueError, match="plazo_meses"):
+        evaluar_lote(ref, lote)
+
+
 def test_lote_sin_una_variable_falla_con_mensaje_claro(ref):
     lote = pd.read_csv(DATOS / "lote_mismo_origen.csv").drop(columns="deuda_actual")
     with pytest.raises(ValueError, match="deuda_actual"):

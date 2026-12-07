@@ -94,7 +94,7 @@ Para el alcance del proyecto (una versión desplegada, demostración local) es s
   - verde con el lote del mismo origen, y rojo con el derivado exactamente en las 3 variables tocadas;
   - que leer el CSV con otros tipos no genere falsas alarmas;
   - que un lote sin una variable falle con un mensaje claro.
-- `python -m credito.drift --lote <csv>` devuelve código 1 si el estado es rojo, así que sirve como paso de un pipeline. La suite completa está en `evidencias/07-pruebas-automatizadas.txt`: 17 pruebas que pasan.
+- `python -m credito.drift --lote <csv>` devuelve código 1 si el estado es rojo, así que sirve como paso de un pipeline. La suite completa está en `evidencias/07-pruebas-automatizadas.txt`: 18 pruebas que pasan.
 
 ## 5. Concept drift y criterio de reentrenamiento
 
@@ -193,6 +193,9 @@ curl -s localhost:8095/info      # version 1, run 8b721a03…
 - Las imágenes pesan unos 1,3 GB porque la API instala el mismo lock que el servidor de MLflow; un lock propio con `mlflow-skinny` la achicaría.
 - Faltan `securityContext` explícitos en los Deployments (`runAsNonRoot`, `allowPrivilegeEscalation: false`).
 - El despliegue se probó en el Kubernetes de Docker Desktop. En kind, minikube o k3d cambia el paso de carga de imágenes (ver README).
+- El entorno local (`requirements-dev.txt`) fija las dependencias directas, no las transitivas; las imágenes sí usan el lock completo. Las métricas se reprodujeron igual desde un clon limpio.
+- `entrenar.py` registra las versiones con `runs:/<run>/modelo`, y MLflow 3 emite un aviso porque el modelo vive como "logged model". El run queda enlazado igual a cada versión; usar `model_info.model_uri` evitaría el aviso.
+- Si se agotan los reintentos contra un MLflow colgado (no caído), la startupProbe (90 s) puede reiniciar el pod antes que el propio proceso: el resultado es el mismo, un CrashLoopBackOff hasta que MLflow responda.
 
 ## 8. Referencias
 
