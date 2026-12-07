@@ -1,0 +1,68 @@
+# Guion de la demostración en vivo
+
+Orden sugerido. Cada paso dice qué mostrar y qué decir.
+
+## 0. Preparación (antes de la defensa)
+
+```bash
+bash scripts/mlflow_local.sh            # terminal 1: MLflow en http://127.0.0.1:5000
+kubectl -n credito-mlops get pods       # el clúster ya desplegado (bash scripts/desplegar_k8s.sh)
+```
+
+## 1. MLflow (Fase 1)
+
+1. **Abrir el experimento.** Abrí <http://127.0.0.1:5000> → *Experiments* → `credito-riesgo`. Hay 8 runs; el nombre de cada uno es el algoritmo y sus hiperparámetros. Todos usan el mismo dataset (`referencia-semilla-42`, logueado como input) y la misma partición 70/30 estratificada con semilla 42.
+2. **Ordenar y filtrar.**
+   - Ordená con *Sort* → `roc_auc`, descendente.
+   - Filtrá, por ejemplo, con `metrics.roc_auc > 0.89` o `params.algoritmo = "gradient_boosting"`.
+3. **Comparar.**
+   - Seleccioná los 8 runs y pulsá *Compare*.
+   - En las coordenadas paralelas, gradient boosting queda arriba en `roc_auc`. Profundidad 2 generaliza mejor que profundidad 4 (0,9025 contra 0,8938).
+   - La logística es estable ante C, entre 0,8773 y 0,8774, y queda como `baseline`.
+4. **Model Registry.**
+   - Abrí *Models* → `credito-riesgo`: versión 2 con alias `produccion` y versión 1 con alias `baseline`.
+   - Abrí la versión 2: el *source run* es `784a681b…`.
+
+## 2. Contenedor (Fase 2)
+
+Mostrá `docker/api.Dockerfile`:
+- base fijada por digest;
+- `requirements.txt` con `mlflow==3.18.0`;
+- usuario no root;
+- `HEALTHCHECK`.
+
+Opcional, en vivo: `bash scripts/probar_contenedor.sh`, unos 30 s.
+
+## 3. Kubernetes (Fase 3)
+
+```bash
+kubectl -n credito-mlops get pods -o wide                                   # 3 réplicas Running
+for i in $(seq 1 10); do curl -s localhost:8095/info | grep -o '"pod":"[^"]*"'; done   # balanceo
+kubectl -n credito-mlops delete pod <uno-de-los-pods> ; kubectl -n credito-mlops get pods -w   # autorreparación
+kubectl -n credito-mlops scale deploy/credito-api --replicas=5 ; kubectl -n credito-mlops get pods   # escalado
+kubectl -n credito-mlops scale deploy/credito-api --replicas=3
+curl -s localhost:8095/info      # versión 2 y run 784a681b… desde el clúster
+```
+
+La UI está en <http://localhost:8095>. Muestra el pod que atendió cada predicción.
+
+## 4. Drift (Fase 4)
+
+```bash
+bash scripts/data_drift.sh       # verde con el mismo origen, rojo con el derivado
+python -m credito.concepto       # gráfica temporal y alarma en el lote 13
+```
+
+Para justificar umbrales y retraso de etiquetas, ver [`ARQUITECTURA.md`](ARQUITECTURA.md), secciones 4 a 6.
+
+## Preguntas probables
+
+| Pregunta | Respuesta corta |
+|---|---|
+| ¿Por qué un alias y no un stage? | MLflow 3 deprecó los stages. Mover el alias promueve una versión sin reconstruir imágenes. |
+| ¿Cómo vuelvo a la versión anterior? | `MlflowClient().set_registered_model_alias("credito-riesgo", "produccion", 1)` y `kubectl rollout restart deploy/credito-api`. |
+| ¿Qué pasa si MLflow se cae? | Los pods que ya cargaron el modelo siguen sirviendo, porque lo tienen en memoria. Un pod nuevo no pasa la readiness hasta que MLflow vuelva. |
+| ¿Por qué KS y no PSI en las continuas? | KS no necesita discretizar y compara la distribución completa. El PSI depende de los cortes elegidos. |
+| ¿Por qué Bonferroni? | Son 4 pruebas KS por lote. Sin corrección, la probabilidad de al menos una falsa alarma sube a cerca del 19 %. |
+| ¿Por qué la alarma tarda 3 lotes? | Es el costo de no reaccionar al ruido: con 1 lote, una semana mala dispararía un reentrenamiento. |
+| ¿Por qué no lo detecta el data drift? | Las entradas no cambiaron, cambió la regla. Hacen falta etiquetas; mientras no llegan se usan proxies (sección 6). |
