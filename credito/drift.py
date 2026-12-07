@@ -13,7 +13,7 @@ Umbrales:
 - PSI: alerta si PSI > 0,10, el límite habitual en riesgo crediticio entre "estable" y "cambio moderado"
   (Siddiqi, 2006); 0,25 marca un cambio importante.
 `calibrar()` verifica ambos umbrales con lotes simulados del mismo origen (tasa de falsas alarmas) y con
-lotes derivados (tasa de detección).
+lotes derivados (tasa de detección), y mide la potencia del PSI ante cambios chicos del empleo informal.
 
 Uso: python -m credito.drift --lote datos/lote_derivado.csv   (sale con código 1 si el estado es rojo)
 """
@@ -115,12 +115,25 @@ def calibrar(n_lotes: int = 200, tam: int = 500) -> dict:
             if d["variable"] in psis:
                 psis[d["variable"]].append(d["estadistico"])
         rojos_derivado += evaluar_lote(ref, generar(tam, 20_000 + i, deriva_datos=True))["estado"] == "rojo"
+    # Potencia ante un cambio chico: solo sube la proporción de empleo informal (base 12 %), el resto igual.
+    potencia = {}
+    for informal in (0.18, 0.24):
+        alertas = 0
+        for i in range(n_lotes):
+            lote = generar(tam, 30_000 + i)
+            resto = (1 - informal) / 0.88
+            lote["tipo_empleo"] = np.random.default_rng(30_000 + i).choice(
+                ["asalariado", "independiente", "informal"], tam, p=[0.60 * resto, 0.28 * resto, informal])
+            r = evaluar_lote(ref, lote)
+            alertas += next(d["alerta"] for d in r["detalle"] if d["variable"] == "tipo_empleo")
+        potencia[f"informal_12_a_{round(informal * 100)}_pct"] = round(alertas / n_lotes, 4)
     return {
         "lotes": n_lotes, "tamano_lote": tam,
         "falsas_alarmas_por_variable": {v: round(c / n_lotes, 4) for v, c in falsas.items()},
         "lotes_mismo_origen_en_rojo": round(rojos_mismo / n_lotes, 4),
         "lotes_derivados_detectados": round(rojos_derivado / n_lotes, 4),
         "psi_percentil_99_mismo_origen": {v: round(float(np.percentile(x, 99)), 4) for v, x in psis.items()},
+        "potencia_psi_tipo_empleo": potencia,
     }
 
 

@@ -3,7 +3,7 @@ lotes generados: datos/lote_mismo_origen.csv, datos/lote_derivado.csv (500 filas
 =================== LOTE DEL MISMO ORIGEN (esperado: verde) ===================
 $ LOTE=datos/lote_mismo_origen.csv python -m pytest -q tests/test_data_drift.py::test_lote_sin_data_drift -p no:cacheprovider
 .                                                                        [100%]
-1 passed in 2.96s
+1 passed in 1.54s
 
 
 =================== LOTE DERIVADO (esperado: rojo) ===================
@@ -31,7 +31,7 @@ E         + rojo
 tests\test_data_drift.py:38: AssertionError
 =========================== short test summary info ===========================
 FAILED tests/test_data_drift.py::test_lote_sin_data_drift - AssertionError: D...
-1 failed in 4.01s
+1 failed in 2.01s
 
 
 =================== DETALLE DEL LOTE DERIVADO ===================
@@ -133,6 +133,10 @@ $ python -m credito.drift --calibrar
     "plazo_meses": 0.0378,
     "tipo_empleo": 0.0192,
     "proposito": 0.026
+  },
+  "potencia_psi_tipo_empleo": {
+    "informal_12_a_18_pct": 0.0,
+    "informal_12_a_24_pct": 0.4
   }
 }
 

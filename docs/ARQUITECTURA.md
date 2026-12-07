@@ -73,12 +73,13 @@ Para el alcance del proyecto (una versión desplegada, demostración local) es s
 | Tipo de variable | Variables | Prueba | Umbral | Por qué |
 |---|---|---|---|---|
 | Continua | ingreso_mensual, deuda_actual, antiguedad_laboral, monto_solicitado | Kolmogorov-Smirnov de dos muestras | p < 0,05 / 4 = **0,0125** | No supone una distribución y compara la forma completa, no solo la media. Las cuatro son asimétricas (gamma o exponencial). La corrección de Bonferroni mantiene en 5 % la probabilidad de una falsa alarma entre las cuatro pruebas. |
-| Discreta o categórica | plazo_meses (7 valores), tipo_empleo, proposito | PSI | PSI > **0,10** | KS no es válido con tantos valores repetidos. El PSI mide cuánto se movió cada categoría. 0,10 es el límite habitual en riesgo crediticio entre "estable" y "cambio moderado", y 0,25 marca un cambio importante (Siddiqi, 2006). El PSI es un índice, no una prueba de hipótesis: con la calibración de abajo se validó su **tasa de falsas alarmas**, no su potencia. Con lotes de 500 solo detecta cambios grandes: duplicar la proporción de informales (12 → 24 %) da rojo en ~45 % de los lotes, y 12 → 18 % casi nunca. Un revisor par midió que decidir las discretas con chi-cuadrado y Bonferroni sobre las 7 pruebas (p < 0,05/7) detectaría 12 → 18 % en ~67 % de los lotes con ~4 % de falsas alarmas por lote; queda como mejora declarada en la sección 7. El p-valor de chi-cuadrado se informa aparte (`chi2_p_informativo`) como dato, sin corrección por comparaciones múltiples, y no decide la alerta. |
+| Discreta o categórica | plazo_meses (7 valores), tipo_empleo, proposito | PSI | PSI > **0,10** | KS no es válido con tantos valores repetidos. El PSI mide cuánto se movió cada categoría. 0,10 es el límite habitual en riesgo crediticio entre "estable" y "cambio moderado", y 0,25 marca un cambio importante (Siddiqi, 2006). El PSI es un índice, no una prueba de hipótesis: con la calibración de abajo se validó su **tasa de falsas alarmas**, no su potencia. Con lotes de 500 solo detecta cambios grandes: si solo sube el empleo informal, de 12 a 24 % (el doble) da rojo en el 40 % de los lotes y de 12 a 18 % en ninguno (`potencia_psi_tipo_empleo` en la calibración). Decidir las discretas con chi-cuadrado y Bonferroni sobre las 7 pruebas las haría más sensibles; queda como mejora declarada en la sección 7. El p-valor de chi-cuadrado se informa aparte (`chi2_p_informativo`) como dato, sin corrección por comparaciones múltiples, y no decide la alerta. |
 
 **De dónde salen los números y cómo se comprobaron.** `python -m credito.drift --calibrar` simula 200 lotes del mismo origen y 200 derivados:
 
-- **Falsas alarmas:** 3,5 % de los lotes del mismo origen da rojo, por debajo del 5 % buscado. Con 200 lotes es una estimación gruesa: una simulación de 1.000 lotes de un revisor par dio 5,2 %, en el límite del objetivo.
+- **Falsas alarmas:** 3,5 % de los lotes del mismo origen da rojo (7 de 200), por debajo del 5 % buscado. Con 200 lotes es una estimación gruesa: su intervalo de confianza al 95 % va de 1,7 % a 7,0 % (Wilson), así que el 5 % no está descartado.
 - **Detección:** el 100 % de los lotes derivados da rojo. El escenario es grande (recesión, abajo); la potencia ante cambios chicos se discute en la tabla.
+- **Potencia ante un cambio chico:** subiendo solo el empleo informal, 12 → 18 % no se detecta y 12 → 24 % se detecta en el 40 % de los lotes.
 - **Margen del PSI:** el percentil 99 del PSI en lotes sanos es 0,038 (plazo), 0,019 (empleo) y 0,026 (propósito). El umbral de 0,10 está lejos del ruido normal, y por eso mismo es poco sensible.
 
 **Escenario inyectado (recesión):** ingresos × 0,75, montos × 1,30 y el empleo informal sube del 12 al 30 %. Resultado sobre el lote derivado (`evidencias/04-data-drift.txt`):
@@ -121,7 +122,7 @@ La tasa de mora se mantuvo cerca del 32 % a propósito: cambia la relación entr
 **Criterio de reentrenamiento:** se dispara la alarma cuando el AUC del lote cae por debajo de `media_base − 3·σ_base` durante **3 lotes consecutivos**.
 
 - `media_base` y `σ_base` salen de 50 lotes del mismo origen: 0,8927 y 0,0171. El umbral queda en **0,8414**.
-- Con 3σ, si el AUC por lote fuera normal, un lote sano caería debajo con una probabilidad cercana al 0,1 %. Pero el AUC por lote tiene cola izquierda: sobre 1.000 lotes sanos, un revisor par midió ~0,5 % debajo del umbral. Por eso se exigen 3 lotes seguidos, que evita reaccionar a una semana ruidosa.
+- Con 3σ, si el AUC por lote fuera normal, un lote sano caería debajo con una probabilidad cercana al 0,1 %. Pero el AUC por lote es asimétrico, con cola izquierda, así que la cuenta normal subestima esa probabilidad. Por eso se exigen 3 lotes seguidos, que evita reaccionar a una semana ruidosa.
 - Como esa cuenta supone normalidad e independencia, la tasa de falsas alarmas del criterio completo también se midió de forma empírica. Se corrieron 100 series sanas de 24 lotes (sin cambio de concepto) y la alarma saltó en **0 de 100** (cota superior al 95 %: 3 % por serie).
 
 **Resultado:**
@@ -178,9 +179,9 @@ curl -s localhost:8095/info      # version 1, run 8b721a03…
 **Si MLflow se cae:**
 
 - Los pods de la API que ya están corriendo siguen sirviendo, porque tienen el modelo en memoria.
-- Un pod nuevo (por autorreparación, escalado o rollout) reintenta la carga 30 veces cada 2 s. Si MLflow no vuelve, el proceso termina con error y Kubernetes lo reinicia con espera creciente (CrashLoopBackOff) hasta que el registro responda. Mientras tanto, ese pod no recibe tráfico.
+- Un pod nuevo (por autorreparación, escalado o rollout) no puede cargar el modelo y no recibe tráfico. El cliente de MLflow reintenta cada pedido HTTP por su cuenta (7 reintentos con espera creciente, unos 4 minutos), así que en una caída sostenida el primer intento de carga dura más que la startupProbe: a los 90 s Kubernetes reinicia el contenedor y repite con espera creciente (CrashLoopBackOff) hasta que el registro responda. El bucle de 30 intentos de `cargar_modelo` solo actúa ante fallas rápidas.
 - MLflow tiene livenessProbe: si se cuelga, Kubernetes lo reinicia.
-- Está demostrado en `scripts/caida_mlflow.sh` (`evidencias/09-caida-mlflow.txt`): con MLflow en 0 réplicas, 40 de 40 inferencias respondieron 200; el pod nuevo quedó `0/1` y fuera de los endpoints del Service; al volver MLflow se recuperó sin reiniciarse. En esa corrida el primer intento de carga todavía estaba esperando, porque el cliente de MLflow también reintenta internamente cada pedido HTTP: el límite de 60 s es un mínimo, no un máximo.
+- Está demostrado en `scripts/caida_mlflow.sh` (`evidencias/09-caida-mlflow.txt`): con MLflow en 0 réplicas, 40 de 40 inferencias respondieron 200; el pod nuevo quedó `0/1` y fuera de los endpoints del Service; al volver MLflow (unos 45 s después) se recuperó sin reiniciarse, porque su primer intento de carga, con los reintentos internos del cliente de MLflow, todavía estaba en curso.
 - El punto único de falla es aceptable para una réplica de demostración. En producción, el registro tendría alta disponibilidad, o la imagen de la API incluiría una copia del modelo como respaldo.
 
 **Seguridad:**
