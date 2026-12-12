@@ -90,7 +90,7 @@ gunicorn==26.2.0
     # via mlflow
 h11==0.16.0
     # via uvicorn
-huey==3.5.4
+huey==3.5.5
     # via mlflow
 idna==3.21
     # via
