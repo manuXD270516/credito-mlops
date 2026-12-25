@@ -199,7 +199,7 @@ pydantic==2.14.4
     #   mlflow-tracing
 pydantic-core==2.50.5
     # via pydantic
-pyparsing==3.3.3
+pyparsing==3.3.4
     # via matplotlib
 python-dateutil==2.9.0.post0
     # via
