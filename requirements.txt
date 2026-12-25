@@ -208,7 +208,7 @@ python-dateutil==2.9.0.post0
     #   pandas
 python-dotenv==1.2.4
     # via mlflow-skinny
-python-multipart==0.0.34
+python-multipart==0.0.37
     # via mlflow-skinny
 pyyaml==6.0.4
     # via mlflow-skinny
