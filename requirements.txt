@@ -206,7 +206,7 @@ python-dateutil==2.9.0.post0
     #   graphene
     #   matplotlib
     #   pandas
-python-dotenv==1.2.4
+python-dotenv==1.2.5
     # via mlflow-skinny
 python-multipart==0.0.34
     # via mlflow-skinny
