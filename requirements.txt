@@ -210,7 +210,7 @@ python-dotenv==1.2.4
     # via mlflow-skinny
 python-multipart==0.0.34
     # via mlflow-skinny
-pyyaml==6.0.4
+pyyaml==6.0.5
     # via mlflow-skinny
 requests==2.34.2
     # via
